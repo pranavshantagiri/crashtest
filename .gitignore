@@ -1,0 +1,8 @@
+reports/
+__pycache__/
+.pytest_cache/
+.claude/
+web.before-restyle/
+*.pptx
+.env
+DEMO_SCRIPT.md

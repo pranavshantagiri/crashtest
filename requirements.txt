@@ -1,0 +1,6 @@
+selenium>=4.30      # browser automation (Selenium Manager downloads the drivers)
+Pillow>=10          # cross-browser screenshot comparison
+qrcode>=7.4         # QR code for the audience page
+pytest>=8           # tests
+playwright>=1.50    # optional: iPhone/iPad windows; then run: python -m playwright install webkit
+anthropic>=0.70     # optional: AI-written summary (falls back to rules without it)

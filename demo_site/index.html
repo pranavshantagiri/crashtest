@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Snack Order: fresh college-canteen snacks, ordered in two taps.">
+  <title>Snack Order · Campus Canteen</title>
+  <link rel="icon" href="img/logo.svg">
+  <link rel="stylesheet" href="style.css">
+  <!-- bug.js does nothing unless the URL has ?bug=1 (the planted bugs for the demo) -->
+  <script src="bug.js"></script>
+</head>
+<body>
+  <header class="top">
+    <a class="brand" href="index.html"><img src="img/logo.svg" alt="" width="40" height="40"> Snack Order</a>
+    <nav aria-label="Main">
+      <a href="#menu">Menu</a>
+      <a href="contact.html">Contact</a>
+    </nav>
+    <a class="cart" href="#cart">Cart <span id="cart-count">0</span></a>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div>
+        <h1>Hungry between lectures?</h1>
+        <p>Order fresh snacks from the campus canteen and pick them up in five minutes. No queues.</p>
+        <a class="btn" id="order-now" href="#menu">Order now</a>
+      </div>
+      <img id="hero-img" src="img/hero.svg" alt="A plate of samosas and a cold coffee" width="420" height="300">
+    </section>
+
+    <div class="promo" id="promo">Today only: 10% off every Cold Coffee</div>
+
+    <section id="menu" aria-labelledby="menu-title">
+      <h2 id="menu-title">Menu</h2>
+      <ul class="menu">
+        <li><span class="dish" aria-hidden="true">🥟</span><h3>Samosa</h3><p>Crispy, spicy, two per plate.</p><b>₹30</b><button type="button" data-item="Samosa">Add samosa</button></li>
+        <li><span class="dish" aria-hidden="true">🥪</span><h3>Sandwich</h3><p>Grilled veg with mint chutney.</p><b>₹60</b><button type="button" data-item="Sandwich">Add sandwich</button></li>
+        <li><span class="dish" aria-hidden="true">🍔</span><h3>Burger</h3><p>Aloo tikki, cheese, toasted bun.</p><b>₹90</b><button type="button" data-item="Burger">Add burger</button></li>
+        <li><span class="dish" aria-hidden="true">🥤</span><h3>Cold Coffee</h3><p>Thick, sweet, very cold.</p><b>₹70</b><button type="button" data-item="Cold Coffee">Add cold coffee</button></li>
+        <li><span class="dish" aria-hidden="true">🍫</span><h3>Brownie</h3><p>Warm, with chocolate sauce.</p><b>₹50</b><button type="button" data-item="Brownie">Add brownie</button></li>
+        <li><span class="dish" aria-hidden="true">🍟</span><h3>Fries</h3><p>Salted, peri-peri on request.</p><b>₹40</b><button type="button" data-item="Fries">Add fries</button></li>
+      </ul>
+    </section>
+
+    <section id="cart" class="cart-panel" aria-labelledby="cart-title">
+      <h2 id="cart-title">Your order</h2>
+      <p id="cart-summary">Nothing added yet.</p>
+      <form id="order-form">
+        <label for="roll">College roll number</label>
+        <input id="roll" name="roll" autocomplete="off" placeholder="e.g. 22CS041">
+        <button type="submit" class="btn">Place order</button>
+      </form>
+      <p id="order-status" role="status"></p>
+    </section>
+  </main>
+
+  <footer>
+    <p>Campus Canteen, Block B · Open 8 am to 6 pm</p>
+    <p><a id="terms-link" href="terms.html">Terms</a> · <a href="contact.html">Contact</a></p>
+  </footer>
+  <script src="app.js"></script>
+</body>
+</html>
