@@ -1,7 +1,9 @@
 """Complete runs on pages with known faults."""
 import json
+import os
 import xml.etree.ElementTree as ET
 
+import pytest
 from playwright.sync_api import sync_playwright
 
 from crashtest import export
@@ -75,3 +77,14 @@ def test_second_run_shows_what_changed(base, scan, monkeypatch):
     new = [f["title"] for f in second["findings"] if f.get("new")]
     assert new == ["JavaScript error"], second["compare"]
     assert second["compare"]["overall"] == first["overall"]
+
+
+@pytest.mark.skipif(not os.environ.get("CI"), reason="Safari's engine is optional on a personal computer")
+def test_iphone_visitor_really_runs(base, scan):
+    """A missing engine is left out quietly, so make sure that isn't what happens in CI."""
+    for path in ("/ok", "/evil"):
+        r, _ = scan(base + path)
+        phone = next(v for v in r["pages"][0]["visits"] if v["device"] == "webkit-iphone")
+        assert phone["state"] == "ok" and phone["shot"], phone
+    error = next(f for f in r["findings"] if f["rule"] == "js-error")
+    assert any("Safari" in w for w in error["where"]), error["where"]

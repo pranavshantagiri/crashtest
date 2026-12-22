@@ -10,4 +10,4 @@ jobs:
       - uses: actions/setup-python@v5
         with: { python-version: "3.13" }
       - run: pip install -e ".[dev]" && python -m playwright install --with-deps chromium firefox webkit
-      - run: python -m pytest -q
+      - run: python -m pytest -v
