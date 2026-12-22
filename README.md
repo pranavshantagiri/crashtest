@@ -4,34 +4,31 @@
 
 CrashTest opens a website in real browsers as different visitors, checks what goes wrong, then breaks things on purpose to see what survives. You get one report with a score, proof for every problem, who it hurts and how to fix it.
 
-### [⬇ Download for Windows](https://github.com/pranavshantagiri/crashtest/releases/latest/download/CrashTest-Windows-Setup.exe) &nbsp;·&nbsp; [⬇ Download for Mac](https://github.com/pranavshantagiri/crashtest/releases/latest/download/CrashTest-Mac.zip)
+### [⬇ Download for Windows](https://github.com/pranavshantagiri/crashtest/releases/latest/download/CrashTest-Windows-Setup.exe)
 
-Free, with no account and no Python needed. It runs on your own computer and uploads nothing.
+On a Mac or Linux, use [this one line](#mac-and-linux). Free, with no account, and the Windows app needs nothing else installed. It runs on your own computer and uploads nothing.
 
 ![The verdict: a score out of 100, seven areas and the first thing to fix](docs/verdict.png)
 
 ## Start in three steps
 
-1. **Download** it with a link above and open the file.
-2. **Get past the warning.** It appears because the app isn't signed with a paid certificate.
-   - **Windows:** choose **More info**, then **Run anyway**.
-   - **Mac:** move CrashTest to Applications and open it once. Then go to **System Settings, Privacy & Security** and choose **Open Anyway**.
+1. **Download** it with the link above and open the file.
+2. **Get past the warning:** choose **More info**, then **Run anyway**. Windows shows it because the app isn't signed with a paid certificate.
 3. **Type a website address** and press **Crash it**. No site at hand? Press **Try the broken demo shop**, which has nine planted bugs.
 
 The report opens by itself after a minute or two.
 
 ![The start page](docs/home.png)
 
-**You need** Windows 10 or 11, or a Mac with Apple silicon, and Chrome. On Windows, Edge is enough. Firefox is tested too if you have it.
+**You need** Windows 10 or 11. Edge, which comes with Windows, is enough. Chrome and Firefox are tested too if you have them.
 
 **To add an iPhone visitor**, press **Add an iPhone visitor** in the app. It downloads Safari's engine once.
 
 **To close it**, press **Quit** in the app. Closing the tab leaves it running, and opening CrashTest again brings it back.
 
-<details>
-<summary><b>Linux, or if you prefer a terminal</b></summary>
+### Mac and Linux
 
-With [uv](https://docs.astral.sh/uv/getting-started/installation/), one line downloads and opens it:
+You need Chrome. With [uv](https://docs.astral.sh/uv/getting-started/installation/), one line downloads and opens it:
 
 ```
 uvx --from git+https://github.com/pranavshantagiri/crashtest crashtest
@@ -45,7 +42,6 @@ python -m crashtest
 ```
 
 To add the iPhone visitor, use the button in the app, or on Linux run `python -m playwright install --with-deps webkit`.
-</details>
 
 <details>
 <summary><b>Something isn't working</b></summary>
@@ -56,6 +52,7 @@ To add the iPhone visitor, use the button in the app, or on Linux run `python -m
 | "No browser was found" | Install [Google Chrome](https://www.google.com/chrome/) and start again |
 | The iPhone visitor can't be added | Your antivirus may have removed it. Everything else works without it |
 | "Turned away by the site" | The site blocks automated visitors, so it can't be graded |
+| `uvx` says "invalid peer certificate" or "Failed to resolve" | An antivirus or office network is checking your traffic. Use `uvx --native-tls --from …` |
 | It is slow | Plug in your laptop, close heavy programs, or untick **Speed lab** |
 | It still doesn't start | [Open an issue](https://github.com/pranavshantagiri/crashtest/issues) and attach `problem.log` from the `CrashTest` folder in your home folder, if it exists |
 </details>
@@ -229,7 +226,7 @@ The report is attached to the workflow run.
 | `crashtest/report.py`, `export.py` | Write the report and the CI files |
 | `crashtest/server.py`, `web/` | The app |
 | `crashtest/setup.py` | Finds your browsers and adds the iPhone visitor |
-| `packaging/` | Builds the Windows and Mac downloads |
+| `packaging/` | Builds the downloads |
 | `crashtest/demo_site/` | The demo shop. Its planted bugs are explained in `bug.js` |
 
 Built with [Playwright](https://playwright.dev), which drives every browser, axe-core (MPL 2.0) and Pillow. The app itself is plain HTML, CSS and JavaScript with nothing to build.
