@@ -3,7 +3,7 @@
 set -eu
 [ "$(uname -s)" = Darwin ] || { echo "This is for Mac. For Linux, see the README."; exit 1; }
 [ "$(uname -m)" = arm64 ] || { echo "CrashTest for Mac needs Apple silicon (M1 or newer)."; exit 1; }
-from=https://github.com/pranavshantagiri/crashtest/releases/latest/download/CrashTest-Mac.zip
+from=https://github.com/pranavshantagiri/crashtest/releases/download/v2.1.0/CrashTest-Mac.zip
 folder=$(mktemp -d)
 trap 'rm -rf "$folder"' EXIT
 echo "Downloading CrashTest..."
