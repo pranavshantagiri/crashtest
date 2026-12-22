@@ -1,3 +1,4 @@
+import asyncio
 import http.client
 import json
 
@@ -131,3 +132,37 @@ def test_app_keeps_connections_open():
     c.request("GET", "/api/about")  # the refused body was read, so the connection still works
     assert c.getresponse().status == 200
     httpd.shutdown()
+
+
+def test_a_wandering_advert_is_almost_never_blamed_on_a_browser(monkeypatch):
+    """2000 made-up pages with an advert at a random place, and 50 with a real fault in Firefox."""
+    import random
+    from crashtest import run as runs
+    from crashtest.devices import DEVICES
+    dice = random.Random(7)
+
+    def seen(device, real):
+        left = 900 * (device.browser == "firefox") if real else dice.random() * 900
+        return {"device": device.id, "label": device.label, "state": "ok", "finished": True, "width": device.width, "shot": None, "errors": [],
+                "probe": {"chars": 500, "anchors": {"#ad": {"r": [left, 100, 200, 40], "v": True, "t": "button", "x": "Advert", "h": ""}}}}
+
+    class Browsers:
+        async def available(self):
+            return DEVICES
+
+    async def alarms(real, times):
+        async def visit(b, device, url, **kw):
+            return seen(device, real)
+        monkeypatch.setattr(runs, "visit", visit)
+        monkeypatch.setattr(rules, "page_findings", lambda *a: None)
+        found = 0
+        for _ in range(times):
+            fs = rules.Findings()
+            r = runs.Run.__new__(runs.Run)
+            r.url = "https://a.com/"
+            await r._differences(Browsers(), r.url, [seen(d, real) for d in DEVICES if d.width == 1366], fs)
+            found += bool(fs.list())
+        return found
+
+    assert asyncio.run(alarms(True, 50)) == 50
+    assert asyncio.run(alarms(False, 2000)) <= 10

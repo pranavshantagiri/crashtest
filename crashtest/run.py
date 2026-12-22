@@ -79,9 +79,8 @@ class Run:
                 visits[i] = await self._visit(b, chosen[i], url, axe=chosen[i].id in ("chrome-laptop", "chrome-phone"))
         return visits
 
-    async def _judge(self, b, url, visits, fs, album, number):
-        page = rules.Findings()
-        rules.page_findings(page, url, visits, site(self.url))
+    async def _differences(self, b, url, visits, page):
+        """Adds what one browser shows differently from Chrome, and returns the Chrome visit."""
         base = next((v for v in visits if v["device"] == LAPTOP.id and v["state"] == "ok" and v["probe"]), None)
         if base:
             suspects = [(v, rules.differences(base, v)) for v in visits
@@ -93,18 +92,27 @@ class Run:
                 shared = set.intersection(*({x["selector"] for x in d} for _, d in suspects))
                 suspects = [(v, [x for x in d if x["selector"] not in shared]) for v, d in suspects]
                 suspects = [(v, d) for v, d in suspects if d]
-            if suspects:  # is the page simply different on every visit? Ask Chrome, and that browser, again
-                same = {d.id: d for d in await b.available()}
+            # Is the page simply different on every visit? Two rounds ask Chrome, and that browser, again.
+            # The difference must stay, Chrome must agree with itself, and so must that browser.
+            same = {d.id: d for d in await b.available()} if suspects else {}
+            for _ in range(2):
+                if not suspects:
+                    break
                 control, *again = await asyncio.gather(visit(b, LAPTOP, url, picture=False),
                                                        *(visit(b, same[v["device"]], url, picture=False) for v, _ in suspects))
-                noise = {d["selector"] for d in rules.differences(base, control)} if control["probe"] else None
-                for (v, diffs), second in zip(suspects, again):
-                    if noise is None or not second["probe"]:
-                        continue
-                    stable = {d["selector"] for d in rules.differences(base, second)}
-                    diffs = [d for d in diffs if d["selector"] in stable - noise]
-                    if diffs:
-                        rules.difference_finding(page, url, v, diffs)
+                names = lambda one, two: {d["selector"] for d in rules.differences(one, two)}
+                noise = names(base, control) if control["probe"] else None
+                suspects = [(v, [d for d in diffs if d["selector"] in names(base, second) - noise - names(v, second)])
+                            for (v, diffs), second in zip(suspects, again) if noise is not None and second["probe"]]
+                suspects = [(v, diffs) for v, diffs in suspects if diffs]
+            for v, diffs in suspects:
+                rules.difference_finding(page, url, v, diffs)
+        return base
+
+    async def _judge(self, b, url, visits, fs, album, number):
+        page = rules.Findings()
+        rules.page_findings(page, url, visits, site(self.url))
+        base = await self._differences(b, url, visits, page)
         # pictures: overview per device, and proof per finding
         shots = {v["device"]: v["shot"] for v in visits}
         seen = []

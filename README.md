@@ -268,7 +268,7 @@ Grades: A+ from 95, A from 90, B from 80, C from 70, D from 60, and F below that
 <summary><b>Avoiding false alarms</b></summary>
 
 - A crash test must fail **twice in a row**.
-- A browser difference must show up twice in that browser, and never between two visits with Chrome.
+- A browser difference must show up in three visits with that browser, in the same place each time, and never between three visits with Chrome.
 - If Edge and Firefox both disagree with Chrome in the same way, it is treated as timing. Edge uses Chrome's engine.
 - A server that is slow, or that refuses programs, is not reported as a broken link.
 - Anything still uncertain is labelled *check by hand*.
