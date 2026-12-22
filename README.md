@@ -2,7 +2,7 @@
 
 <p align="center">
 <a href="https://github.com/pranavshantagiri/crashtest/releases/latest/download/CrashTest-Windows-Setup.exe"><img src="docs/get-windows.png" height="48" alt="Download for Windows"></a>&nbsp;
-<a href="https://github.com/pranavshantagiri/crashtest/releases/download/v2.1.0/CrashTest-Mac.zip"><img src="docs/get-mac.png" height="48" alt="Download for Mac"></a>
+<a href="https://github.com/pranavshantagiri/crashtest/releases/latest/download/CrashTest-Mac.zip"><img src="docs/get-mac.png" height="48" alt="Download for Mac"></a>
 </p>
 
 <p align="center"><a href="https://pranavshantagiri.github.io/crashtest/">Website</a> &nbsp;&nbsp; <a href="https://pranavshantagiri.github.io/crashtest/sample.html">Sample report</a> &nbsp;&nbsp; <a href="#install-it">Install it</a> &nbsp;&nbsp; <a href="#everything-in-detail">Everything in detail</a></p>
