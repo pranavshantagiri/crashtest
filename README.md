@@ -251,3 +251,7 @@ Built with [Playwright](https://playwright.dev), which drives every browser, axe
 ## Where it came from
 
 CrashTest began as a live demo for a presentation explaining Selenium: what it is, what it does and how to use it. That version is kept on the [`selenium-demo` branch](https://github.com/pranavshantagiri/crashtest/tree/selenium-demo). Version 2 is a complete rewrite.
+
+## Licence
+
+[MIT](LICENSE): free to use, change and share. The bundled axe-core keeps its own licence, [MPL 2.0](crashtest/js/vendor/axe-LICENSE.txt).
