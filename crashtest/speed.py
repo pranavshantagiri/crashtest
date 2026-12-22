@@ -1,110 +1,101 @@
-"""Speed lab: how fast the page feels on a laptop and on a phone.
-
-Runs after the browser windows have closed, one load at a time, because browsers that
-share a computer slow each other down. Every load starts with an empty cache on a
-simulated connection, and the median of the runs is reported.
-"""
+"""Speed lab. Loads run one at a time, with nothing else open, on a simulated connection."""
+import asyncio
 import logging
+import math
 import time
 from statistics import median
 from urllib.parse import urlsplit
 
-from selenium.common.exceptions import TimeoutException, WebDriverException
+from playwright.async_api import Error, TimeoutError as PwTimeout
 
-from . import JS_DIR, browser
-from .profiles import SPEED_DESKTOP, SPEED_PHONE, browser_installed
+from . import js
+from .devices import LAPTOP, PHONE
 
 log = logging.getLogger("crashtest")
-
-RUNS = 3
-EXTRA_RUNS = 2  # when the first runs disagree, because something else kept the computer busy
-LOAD_LIMIT = 20  # seconds to wait for one load
-
-# The slowdowns Lighthouse uses for its mobile and desktop tests when throttling through DevTools.
+RUNS, MAX_RUNS = 3, 5
+BUDGET = 40  # seconds per simulated visitor, after which no further load starts
+# Connection and processor slowdowns that Lighthouse applies through DevTools.
 CONDITIONS = [
-    {"id": "desktop", "label": "Laptop on broadband", "profile": SPEED_DESKTOP,
-     "latency": 150, "down": 9216, "up": 9216, "cpu": 1},
-    {"id": "phone", "label": "Mid-range phone on slow 4G", "profile": SPEED_PHONE,
-     "latency": 562.5, "down": 1474.6, "up": 675, "cpu": 4},
+    {"id": "phone", "label": "Mid-range phone, slow 4G", "device": PHONE, "latency": 562.5, "down": 1474.6, "up": 675, "cpu": 4},
+    {"id": "laptop", "label": "Laptop, broadband", "device": LAPTOP, "latency": 150, "down": 9216, "up": 9216, "cpu": 1},
 ]
+# Lighthouse 10+ scoring curves: (value that scores 90, value that scores 50, weight).
+# Its Speed Index (weight 10) needs video analysis and is left out.
+CURVES = {
+    "phone": {"fcp": (1800, 3000, 10), "lcp": (2500, 4000, 25), "tbt": (200, 600, 30), "cls": (.1, .25, 25)},
+    "laptop": {"fcp": (934, 1600, 10), "lcp": (1200, 2400, 25), "tbt": (150, 350, 30), "cls": (.1, .25, 25)},
+}
 
 
-def measure(url: str, emit=lambda text: None) -> list[dict]:
-    """One result per condition; an empty list if no Chromium browser is available."""
-    name = next((b for b in ("chrome", "edge") if browser_installed(b)), None)
-    if name is None:
-        return []
-    results = []
+def curve(value: float, p10: float, mid: float) -> float:
+    """Lighthouse's log-normal score, 0 to 1."""
+    if value <= 0:
+        return 1.0
+    x = math.log(value / mid) * 0.9061938024368232 / -math.log(p10 / mid)
+    return max(0.0, min(1.0, (1 - math.erf(x)) / 2))
+
+
+def score(result: dict) -> int:
+    parts = [(curve(result[k], a, b) if result[k] is not None else 0, w) for k, (a, b, w) in CURVES[result["id"]].items()]
+    return round(100 * sum(s * w for s, w in parts) / sum(w for _, w in parts))
+
+
+async def measure(browsers, url: str, step=lambda t: None) -> list[dict]:
+    out = []
     for cond in CONDITIONS:
         try:
-            results.append(_condition(url, cond, name, emit))
-        except Exception as err:  # speed is one category: never sink the scan over it
-            log.info("Speed lab skipped (%s): %s", cond["id"], str(err).splitlines()[0] if str(err) else type(err).__name__)
-    return [r for r in results if r]
+            r = await _condition(browsers, url, cond, step)
+            if r:
+                out.append({**r, "score": score(r)})
+        except (Error, RuntimeError) as err:  # speed is one part: never lose the whole run over it
+            log.info("Speed lab skipped (%s): %s", cond["id"], str(err)[:150])
+    return out
 
 
-def _condition(url: str, cond: dict, name: str, emit) -> dict | None:
-    from dataclasses import replace
-    p = replace(cond["profile"], browser=name)
-    driver = browser.start(p, None, headless=True)
-    runs = []
-    try:
-        driver.get("data:text/html,<p>warming up")
-        time.sleep(2)  # let the browser finish its own start-up work first
-        while len(runs) < RUNS or len(runs) < RUNS + EXTRA_RUNS and _disagree(runs):
-            emit(f"{cond['label']}: load {len(runs) + 1}")
-            run = _load(driver, p, url, cond)
-            if run is None:
-                return None
-            runs.append(run)
-            if not run["finished"]:
-                break  # a page this slow would only waste minutes on repeats
-    finally:
-        browser.quit_quietly(driver)
-
-    def mid(key):
-        values = [r[key] for r in runs if r[key] is not None]
-        return round(median(values), 3) if values else None
-    return {"id": cond["id"], "label": cond["label"], "runs": len(runs),
-            "finished": all(r["finished"] for r in runs),
-            "lcp": mid("lcp"), "fcp": mid("fcp"), "cls": mid("cls"), "blocked": mid("blocked"), "load": mid("load"),
-            "lcpRuns": [r["lcp"] for r in runs]}
-
-
-def _disagree(runs: list[dict]) -> bool:
-    shown = [r["lcp"] for r in runs if r["lcp"]]
-    return len(shown) > 1 and max(shown) > 1.3 * min(shown)
-
-
-def _load(driver, p, url: str, cond: dict) -> dict | None:
-    def cdp(cmd, **params):
-        browser.cdp(driver, p, cmd, params)
-
-    driver.get("about:blank")
-    parts = urlsplit(url)
-    cdp("Network.enable")
-    cdp("Network.clearBrowserCache")
-    cdp("Network.clearBrowserCookies")
-    cdp("Storage.clearDataForOrigin", origin=f"{parts.scheme}://{parts.netloc}", storageTypes="all")
-    cdp("Network.emulateNetworkConditions", offline=False, latency=cond["latency"],
-        downloadThroughput=cond["down"] * 1024 / 8, uploadThroughput=cond["up"] * 1024 / 8)
-    cdp("Emulation.setCPUThrottlingRate", rate=cond["cpu"])
-
-    driver.set_page_load_timeout(LOAD_LIMIT)
-    end = time.time() + LOAD_LIMIT
-    finished = False
-    try:
-        driver.get(url)
-        while time.time() < end and not finished:
-            finished = driver.execute_script("return document.readyState") == "complete"
-            time.sleep(0.1)
-    except TimeoutException:
-        pass
-    if driver.execute_script((JS_DIR / "meta.js").read_text(encoding="utf-8")).get("blocked"):
+async def _condition(browsers, url, cond, step):
+    runs, problems, began = [], 0, time.monotonic()
+    while len(runs) < RUNS or len(runs) < MAX_RUNS and _disagree(runs):
+        if runs and time.monotonic() - began > BUDGET:
+            break
+        step(f"{cond['label']}: load {len(runs) + 1}")
+        try:
+            runs.append(await asyncio.wait_for(_load(browsers, url, cond), 60))
+        except (Error, asyncio.TimeoutError) as err:  # a crashed tab costs one load, not all of them
+            problems += 1
+            log.info("Speed load failed (%s): %s", cond["id"], str(err)[:100])
+            if problems == 2:
+                break
+            continue
+        if not runs[-1]["finished"]:
+            break  # repeats of a page this slow only cost minutes
+    if not runs:
         return None
-    time.sleep(1)  # late banners still count
-    try:
-        run = driver.execute_async_script((JS_DIR / "vitals.js").read_text(encoding="utf-8"))
-    except WebDriverException:
-        return None
-    return {**run, "finished": finished}
+    mid = lambda k: round(median(v), 3) if (v := [r[k] for r in runs if r.get(k) is not None]) else None
+    last = min(runs, key=lambda r: abs((r["lcp"] or 0) - (mid("lcp") or 0)))
+    return {"id": cond["id"], "label": cond["label"], "runs": len(runs), "finished": all(r["finished"] for r in runs),
+            **{k: mid(k) for k in ("fcp", "lcp", "cls", "tbt", "load", "ttfb", "bytes", "requests")},
+            "element": last["element"], "shifted": last["shifted"], "lcpRuns": [r["lcp"] for r in runs],
+            "steady": len(runs) > 1 and not _disagree(runs)}
+
+
+async def _load(browsers, url, cond) -> dict:
+    async with browsers.session(cond["device"]) as context:  # a new session has an empty cache
+        page = await context.new_page()
+        cdp = await context.new_cdp_session(page)
+        await cdp.send("Network.enable")
+        await cdp.send("Network.emulateNetworkConditions", {
+            "offline": False, "latency": cond["latency"],
+            "downloadThroughput": cond["down"] * 1024 / 8, "uploadThroughput": cond["up"] * 1024 / 8})
+        await cdp.send("Emulation.setCPUThrottlingRate", {"rate": cond["cpu"]})
+        finished = True
+        try:
+            await page.goto(url, wait_until="load", timeout=30000)
+        except PwTimeout:
+            finished = False
+        await page.wait_for_timeout(1500)
+        return {**await page.evaluate(js("vitals.js")), "finished": finished}
+
+
+def _disagree(runs) -> bool:
+    v = [r["lcp"] for r in runs if r["lcp"]]
+    return len(v) > 1 and max(v) > 1.3 * min(v) and max(v) - min(v) > 200

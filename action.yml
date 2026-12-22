@@ -1,0 +1,19 @@
+name: CrashTest
+description: Crash-test a website in real browsers and fail the build when something important breaks.
+inputs:
+  url: { description: Address to test, required: true }
+  pages: { description: How many pages to test, default: "3" }
+  fail-on: { description: "critical, serious, moderate or minor", default: serious }
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-python@v5
+      with: { python-version: "3.13" }
+    - shell: bash
+      run: pip install "$GITHUB_ACTION_PATH" && python -m playwright install --with-deps chromium firefox webkit
+    - shell: bash
+      env: { URL: "${{ inputs.url }}", PAGES: "${{ inputs.pages }}", FAIL_ON: "${{ inputs.fail-on }}", CRASHTEST_RUNS: "${{ github.workspace }}/crashtest-report" }
+      run: crashtest scan "$URL" --pages "$PAGES" --fail-on "$FAIL_ON" --sarif crashtest.sarif --junit crashtest.xml
+    - if: always()
+      uses: actions/upload-artifact@v4
+      with: { name: crashtest-report, path: crashtest-report }

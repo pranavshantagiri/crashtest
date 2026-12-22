@@ -1,0 +1,61 @@
+const $ = id => document.getElementById(id);
+const h = (tag, props, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids.filter(k => k != null)); return e; };
+const post = async (path, body) => {
+  const r = await fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  const d = await r.json(); if (!r.ok) throw new Error(d.error); return d;
+};
+let watching = null;
+
+async function start(url) {
+  $('problem').textContent = '';
+  try {
+    watching = (await post('/api/run', { url, pages: +$('pages').value, stress: $('stress').checked, speed: $('speed').checked })).id;
+    $('screens').replaceChildren(); tick();
+  } catch (e) { $('problem').textContent = e.message; }
+}
+$('form').onsubmit = e => { e.preventDefault(); start($('url').value); };
+$('demo').onclick = () => start(location.origin + '/demo/?bug=1');
+
+function screen(s) {
+  let f = $('s-' + s.id);
+  if (!f) {
+    f = h('figure', { className: 'screen', id: 's-' + s.id }, h('div', { className: 'view' }, 'Opening'), h('figcaption', {}));
+    f.firstChild.style.width = Math.round(Math.max(110, Math.min(410, 230 * s.w / s.h))) + 'px'; $('screens').append(f);
+  }
+  if (s.n && f.dataset.n != s.n) {
+    f.dataset.n = s.n; const i = new Image(); i.alt = 'Live picture from ' + s.label;
+    i.onload = () => f.firstChild.replaceChildren(i); i.src = `/api/frame/${s.id}?${s.n}`;
+  }
+  f.lastChild.textContent = `${s.label}: ${{ loading: 'opening', testing: 'testing', ok: 'done', blocked: 'turned away', failed: 'could not open' }[s.state]}`;
+}
+
+async function tick() {
+  let s; try { s = await (await fetch('/api/live')).json(); } catch (e) { $('problem').textContent = 'CrashTest has stopped. Start it again from the terminal.'; $('start').hidden = false; $('live').hidden = true; return; }
+  const on = s.state === 'running';
+  if (on) {
+    watching = s.id; $('start').hidden = $('past').hidden = true; $('live').hidden = false;
+    if ($('phase').textContent !== s.phase) $('phase').textContent = s.phase;
+    $('where').textContent = `${s.url}, ${Math.round(s.elapsed)} seconds so far`;
+    s.screens.forEach(screen); $('log').replaceChildren(...s.log.slice(-3).map(t => h('div', {}, t)));
+    return setTimeout(tick, 600);
+  }
+  if (watching && s.id === watching) {
+    if (s.state === 'done') return location.href = `/runs/${s.id}/report.html`;
+    $('problem').textContent = s.error || 'The run stopped unexpectedly.';
+  }
+  watching = null; $('live').hidden = true; $('start').hidden = $('past').hidden = false; past();
+}
+
+async function past() {
+  const list = await (await fetch('/api/history')).json();
+  $('past').hidden = !list.length;
+  $('runs').replaceChildren(...list.map(r => {
+    const del = h('button', { type: 'button' }, 'Delete');
+    del.setAttribute('aria-label', `Delete the run of ${r.url}`);
+    del.onclick = async () => { if (confirm(`Delete the report for ${r.url}? This can't be undone.`)) { await post('/api/delete', { id: r.id }); past(); } };
+    const good = r.overall >= 90 ? 'good' : r.overall >= 70 ? 'mid' : 'bad';
+    return h('li', {}, h('span', { className: 'num ' + (r.overall == null ? 'soft' : good) }, r.overall == null ? '–' : String(r.overall)),
+      h('div', {}, h('a', { href: `/runs/${r.id}/report.html` }, r.url.replace(/^https?:\/\//, '')), h('div', { className: 'soft small' }, `${new Date(r.when).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })}, ` + (r.outcome === 'graded' ? `${r.findings} finding${r.findings === 1 ? '' : 's'} on ${r.pages} page${r.pages === 1 ? '' : 's'}` : r.outcome === 'blocked' ? 'turned away by the site' : 'could not open'))), del);
+  }));
+}
+tick();

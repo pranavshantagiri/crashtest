@@ -12,9 +12,9 @@ from .safety import is_public_host
 
 MAX_LINKS = 25
 UA = ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
-      "(KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36 CrashTest/1.0")
+      "(KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36 CrashTest/2.0")
 # Codes that usually mean "we don't talk to scripts", not "this page is gone".
-AMBIGUOUS = {401, 403, 405, 406, 429, 999}
+AMBIGUOUS = {400, 401, 403, 405, 406, 429, 999}
 
 
 def _status(url: str) -> int | str | None:
@@ -67,26 +67,3 @@ def check(found: list[dict], page_url: str) -> dict:
         elif not isinstance(status, int) or status >= 400:
             broken.append({"url": link["url"], "text": link["text"], "status": status})
     return {"found": len(found), "checked": len(chosen), "broken": broken, "unverified": unverified}
-
-
-def drop_flaky_images(windows: list[dict], page_url: str):
-    """An image that failed in only some windows may just have been unlucky.
-    Ask the server directly, and forget the failure if the image is fine."""
-    ok = [w for w in windows if w.get("images")]
-    failed = {src for w in ok for src in w["images"]["broken"]}
-    doubtful = [src for src in failed if src.startswith("http")
-                and sum(src in w["images"]["broken"] for w in ok) < len(ok)]
-    if not is_public_host(urlsplit(page_url).hostname or ""):
-        checkable = doubtful
-    else:
-        checkable = [s for s in doubtful if is_public_host(urlsplit(s).hostname or "")]
-    with ThreadPoolExecutor(max_workers=8) as pool:
-        statuses = dict(zip(checkable, pool.map(_status, checkable)))
-    fine = {src for src in doubtful if statuses.get(src) is None or statuses[src] in AMBIGUOUS
-            or isinstance(statuses[src], int) and statuses[src] < 400}
-    for w in ok:
-        kept = [s for s in w["images"]["broken"] if s not in fine]
-        dropped = len(w["images"]["broken"]) - len(kept)
-        w["images"]["broken"] = kept
-        if "issueCount" in w:
-            w["issueCount"] = max(0, w["issueCount"] - dropped)

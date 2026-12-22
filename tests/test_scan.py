@@ -1,38 +1,77 @@
-"""End to end: CrashTest must pass the clean demo and catch every planted bug."""
-import pytest
+"""Complete runs on pages with known faults."""
+import json
+import xml.etree.ElementTree as ET
 
-from crashtest.scanner import Scan
+from playwright.sync_api import sync_playwright
 
-
-# Two separate scans, so `pytest -k clean` and `pytest -k buggy` can run on their own.
-@pytest.fixture(scope="module")
-def clean(base_url):
-    return Scan(base_url + "/demo/", windows=6, headless=True).run()
+from crashtest import export
 
 
-@pytest.fixture(scope="module")
-def buggy(base_url):
-    return Scan(base_url + "/demo/?bug=1", windows=6, headless=True).run()
+def titles(r):
+    return [f["title"] for f in r["findings"]]
 
 
-def test_clean_demo_gets_an_a(clean):
-    assert clean["grade"] in ("A", "A+"), clean["issues"]
-    assert all(w["status"] == "ok" for w in clean["windows"]), clean["windows"]
+def test_healthy_page_has_no_real_findings(base, scan):
+    r, _ = scan(base + "/ok")
+    assert [f for f in r["findings"] if f["severity"] != "minor" and f["rule"] != "no-description"] == []
+    assert r["overall"] >= 95
 
 
-def test_buggy_demo_fails(buggy):
-    assert buggy["grade"] in ("D", "F")
+def test_a_fault_in_one_browser_is_found(base, scan):
+    r, _ = scan(base + "/firefox-bad")
+    f = next(f for f in r["findings"] if f["rule"] == "looks-different")
+    assert f["title"] == "Looks different in Firefox" and "Buy the thing" in f["detail"]
 
 
-@pytest.mark.parametrize("category, words", [
-    ("stability", "JavaScript error"),
-    ("content", "Broken image"),
-    ("content", "Broken link"),
-    ("mobile", "wider than the phone"),
-    ("accessibility", "alternative text"),
-    ("speed", "Slow to load"),
-    ("consistency", "Looks different"),
-])
-def test_buggy_demo_reveals_each_planted_bug(buggy, category, words):
-    titles = [i["title"] for i in buggy["issues"] if i["category"] == category]
-    assert any(words in t for t in titles), titles
+def test_random_content_is_not_a_browser_fault(base, scan):
+    r, _ = scan(base + "/random")
+    assert "looks-different" not in [f["rule"] for f in r["findings"]]
+
+
+def test_hidden_overflow_is_not_sideways_scrolling(base, scan):
+    r, _ = scan(base + "/wide-hidden")
+    assert "too-wide" not in [f["rule"] for f in r["findings"]]
+
+
+def test_bot_wall_is_not_graded(base, scan):
+    r, _ = scan(base + "/wall")
+    assert r["outcome"] == "blocked" and r["overall"] is None and r["findings"] == []
+
+
+def test_dead_address_is_reported(scan):
+    r, _ = scan("http://localhost:9/")
+    assert r["outcome"] == "unreachable"
+
+
+def test_hostile_page_cannot_run_code_in_the_report(base, scan):
+    r, folder = scan(base + "/evil")
+    assert "JavaScript error" in titles(r) and "Broken image" in titles(r)
+    with sync_playwright() as p:
+        b = p.chromium.launch(channel="chrome")
+        page = b.new_page()
+        problems = []
+        page.on("pageerror", lambda e: problems.append(str(e)))
+        page.goto((folder / "report.html").as_uri())
+        page.wait_for_timeout(400)
+        assert page.locator(".finding").count() == len(r["findings"])
+        assert page.evaluate("window.pwned") is None and problems == []
+        b.close()
+
+
+def test_exports_are_valid(base, scan):
+    r, _ = scan(base + "/evil")
+    s = json.loads(export.sarif(r))
+    assert len(s["runs"][0]["results"]) == len(r["findings"])
+    x = ET.fromstring(export.junit(r, r["findings"][:1]).split("\n", 1)[1])
+    assert x.get("failures") == "1"
+
+
+def test_second_run_shows_what_changed(base, scan, monkeypatch):
+    import conftest
+    first, _ = scan(base + "/zoom-good")
+    assert first["compare"] is None
+    monkeypatch.setitem(conftest.PAGES, "/zoom-good", conftest.page(conftest.TEXT + "<script>brokenThing()</script>"))
+    second, _ = scan(base + "/zoom-good", again=True)
+    new = [f["title"] for f in second["findings"] if f.get("new")]
+    assert new == ["JavaScript error"], second["compare"]
+    assert second["compare"]["overall"] == first["overall"]

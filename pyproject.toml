@@ -1,0 +1,26 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "crashtest-web"
+description = "Crash-test a website the way its visitors will: real browsers, deliberate failures, proof for every finding."
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = ["playwright>=1.60", "Pillow>=10"]
+dynamic = ["version"]
+
+[project.optional-dependencies]
+dev = ["pytest>=8"]
+
+[project.scripts]
+crashtest = "crashtest.__main__:main"
+
+[tool.setuptools]
+packages = ["crashtest"]
+
+[tool.setuptools.package-data]
+crashtest = ["js/*", "js/vendor/*", "web/*", "demo_site/*", "demo_site/img/*"]
+
+[tool.setuptools.dynamic]
+version = { attr = "crashtest.__version__" }

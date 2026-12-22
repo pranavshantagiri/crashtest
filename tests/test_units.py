@@ -1,119 +1,81 @@
-"""Fast checks that don't open a browser."""
+import http.client
+import json
+
 import pytest
 
-from crashtest import grading, links, safety, speed
-from crashtest.profiles import ALL_PROFILES, layout
+from crashtest import crawl, rules, safety, server, speed
+from crashtest.engine import site
+from crashtest.run import compare
 
 
-@pytest.mark.parametrize("raw, expected", [
-    ("example.com", "https://example.com"),
-    ("http://example.com/a?b=1", "http://example.com/a?b=1"),
-    ("localhost:8765/demo/", "https://localhost:8765/demo/"),
-])
-def test_normalise_accepts_websites(raw, expected):
-    assert safety.normalise(raw) == expected
+def test_speed_curves_match_lighthouse_control_points():
+    for value, expected in ((2500, .9), (4000, .5)):
+        assert speed.curve(value, 2500, 4000) == pytest.approx(expected, abs=.005)
+    assert speed.curve(0, .1, .25) == 1
 
 
-@pytest.mark.parametrize("raw", ["", "javascript:alert(1)", "file:///C:/secret.txt", "notawebsite",
-                                 "https://user:pw@example.com"])
-def test_normalise_rejects_bad_input(raw):
+@pytest.mark.parametrize("url, expected", [
+    ("https://www.example.com/a", "example.com"), ("https://cdn.shop.co.uk/", "shop.co.uk"), ("https://x.annauniv.ac.in", "annauniv.ac.in"), ("http://127.0.0.1:80", "127.0.0.1")])
+def test_site(url, expected):
+    assert site(url) == expected
+
+
+def test_same_error_in_different_browsers():
+    words = ["Cannot read properties of undefined (reading 'fn')", "TypeError: can't access property \"fn\", t is undefined"]
+    assert len({rules.same_error(w) for w in words}) == 1
+
+
+def test_crawler_picks_varied_and_harmless_pages(monkeypatch):
+    import asyncio
+    from urllib.robotparser import RobotFileParser
+    rp = RobotFileParser()
+    rp.parse(["User-agent: *", "Disallow: /private"])
+    monkeypatch.setattr(crawl, "_robots", lambda o: rp)
+    links = [{"url": "https://a.com" + p, "sameOrigin": True} for p in
+             ("/index.html", "/logout", "/private/x", "/news/one", "/news/two", "/about", "/file.pdf", "/item/1234", "/item/9876")]
+    got = asyncio.run(crawl.choose("https://a.com/", links, 3))
+    assert got == ["https://a.com/news/one", "https://a.com/about", "https://a.com/item/1234"]
+
+
+def finding(i, sev="serious", cat="works", pages=("/",), sure=True):
+    return {"id": i, "severity": sev, "category": cat, "pages": list(pages), "sure": sure, "title": i, "detail": ""}
+
+
+def test_scores():
+    assert rules.grade([], 1, [], True)["overall"] == 100
+    assert rules.grade([finding("a", "critical")], 1, [], True)["grade"] == "F"
+    one, many = rules.grade([finding("a")], 5, [], True), rules.grade([finding("a", pages=map(str, range(5)))], 5, [], True)
+    assert one["scores"]["works"] > many["scores"]["works"]
+    assert "speed" not in one["scores"] and "resilience" not in rules.grade([], 1, [], False)["scores"]
+
+
+def test_untested_pages_are_not_called_fixed():
+    old = {"id": "o", "when": "", "overall": 1, "grade": "F", "scores": {}, "findings": [finding("gone", pages=["/a"]), finding("unseen", pages=["/b"])], "pages": [{"path": "/a"}, {"path": "/b"}]}
+    new = {"findings": [finding("n", pages=["/a"])], "pages": [{"path": "/a"}]}
+    c = compare(old, new)
+    assert [f["title"] for f in c["fixed"]] == ["gone"] and c["new"] == ["n"]
+
+
+@pytest.mark.parametrize("bad", ["", "ftp://a.com", "nonsense", "https://u:p@a.com", "javascript:alert(1)"])
+def test_bad_addresses(bad):
     with pytest.raises(safety.UnsafeUrl):
-        safety.normalise(raw)
+        safety.normalise(bad)
 
 
-@pytest.mark.parametrize("raw", ["http://localhost:8765", "http://127.0.0.1/", "http://192.168.1.1/",
-                                 "http://10.0.0.5/", "http://169.254.169.254/latest/meta-data"])
-def test_audience_cannot_target_private_addresses(raw):
-    with pytest.raises(safety.UnsafeUrl):
-        safety.check_public(raw)
+def test_other_websites_cannot_drive_the_app():
+    httpd, app = server.serve(0)
+    port = httpd.server_address[1]
 
-
-def test_letter_grades():
-    assert [grading.letter(s) for s in (100, 92, 85, 75, 65, 30)] == ["A+", "A", "B", "C", "D", "F"]
-
-
-def test_layout_fits_every_window_on_screen(monkeypatch):
-    monkeypatch.setattr("crashtest.profiles.work_area", lambda: (0, 0, 1920, 1200))
-    profiles = ALL_PROFILES[:6]
-    placed = layout(profiles)
-    assert set(placed) == {p.id for p in profiles}
-    for p in profiles:
-        pl = placed[p.id]
-        assert pl.x + pl.w <= 1920 and pl.y + pl.h <= 1200
-        assert p.width * pl.scale <= pl.w and p.height * pl.scale <= pl.h
-
-
-def _window(**extra):
-    base = {"status": "ok", "kind": "desktop", "label": "Chrome · Laptop", "id": "c",
-            "perf": {"load": 800, "requests": 5, "bytes": 1000},
-            "meta": {"title": "t", "description": "d", "h1": 1, "lang": "en", "viewport": True, "https": True},
-            "images": {"broken": []}, "jsErrors": [], "a11y": []}
-    base.update(extra)
-    return base
-
-
-def test_clean_page_gets_top_grade():
-    result = grading.grade([_window()], {"pairs": [], "max": None})
-    assert result["grade"] == "A+" and result["issues"] == []
-
-
-def test_javascript_error_is_reported_and_costs_points():
-    result = grading.grade([_window(jsErrors=["ReferenceError: x is not defined"])], {"pairs": [], "max": None})
-    assert result["scores"]["stability"] < 70
-    assert result["issues"][0]["title"] == "JavaScript error"
-
-
-def test_every_browser_blocked_gives_unknown_grade():
-    result = grading.grade([{"status": "blocked", "label": "Chrome · Laptop"}], {})
-    assert result["grade"] == "?"
-
-
-# ---------------------------------------------------------------- results you can trust
-
-def _lab(desktop, phone, cls=0):
-    return [{"id": i, "label": i, "lcp": v, "cls": cls, "load": v} for i, v in (("desktop", desktop), ("phone", phone))]
-
-
-def test_engines_wording_the_same_error_differently_count_once():
-    chrome = _window(jsErrors=["Uncaught ReferenceError: x is not defined"])
-    safari = _window(label="Safari engine · iPhone", jsErrors=["Can't find variable: x"])
-    result = grading.grade([chrome, safari], {"max": None})
-    assert result["scores"]["stability"] == 60
-    assert [i["where"] for i in result["issues"]] == [["Chrome · Laptop", "Safari engine · iPhone"]]
-
-
-def test_speed_score_uses_the_speed_lab():
-    assert grading.grade([_window()], {"max": None}, _lab(900, 1800))["scores"]["speed"] == 100
-    slow = grading.grade([_window()], {"max": None}, _lab(900, 7000))
-    assert slow["scores"]["speed"] == 60 and "7.0 s" in slow["issues"][0]["title"]
-
-
-def test_page_that_never_shows_content_does_not_crash_the_grading():
-    assert grading.grade([_window()], {"max": None}, _lab(None, None))["scores"]["speed"] == 20
-
-
-def test_page_that_jumps_around_is_reported():
-    titles = [i["title"] for i in grading.grade([_window()], {"max": None}, _lab(900, 900, cls=0.3))["issues"]]
-    assert titles == ["Page jumps around while loading"]
-
-
-def test_speed_lab_repeats_when_runs_disagree():
-    assert speed._disagree([{"lcp": 1000}, {"lcp": 1900}])
-    assert not speed._disagree([{"lcp": 1000}, {"lcp": 1100}])
-
-
-def test_slow_server_is_not_reported_as_a_broken_link(monkeypatch):
-    monkeypatch.setattr(links, "_try", lambda url: None)
-    monkeypatch.setattr(links.time, "sleep", lambda s: None)
-    found = [{"url": "http://localhost/a", "text": "A", "sameOrigin": True}]
-    result = links.check(found, "http://localhost/")
-    assert result["broken"] == [] and result["unverified"] == 1
-
-
-@pytest.mark.parametrize("status, kept", [(200, 0), (404, 1)])
-def test_image_that_failed_in_one_window_is_double_checked(monkeypatch, status, kept):
-    monkeypatch.setattr(links, "_status", lambda url: status)
-    src = "http://localhost/a.png"
-    windows = [_window(images={"broken": [src]}, issueCount=1), _window(images={"broken": []}, issueCount=0)]
-    links.drop_flaky_images(windows, "http://localhost/")
-    assert len(windows[0]["images"]["broken"]) == kept == windows[0]["issueCount"]
+    def call(method, path, body=None, **headers):
+        c = http.client.HTTPConnection("127.0.0.1", port, timeout=5)
+        c.request(method, path, body, {"Host": f"localhost:{port}", **headers})
+        return c.getresponse().status
+    body, kind = json.dumps({"url": "https://example.com"}), {"Content-Type": "application/json"}
+    assert call("GET", "/") == 200
+    assert call("GET", "/", Host="evil.com") == 403
+    assert call("POST", "/api/run", body, Origin="https://evil.com", **kind) == 403
+    assert call("POST", "/api/run", body, **{"Content-Type": "text/plain"}) == 403
+    assert call("GET", "/web/..%2fcrashtest%2frun.py") == 404
+    assert call("POST", "/api/delete", json.dumps({"id": "../crashtest"}), **kind) == 404
+    assert app.current is None
+    httpd.shutdown()

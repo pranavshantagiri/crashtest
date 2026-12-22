@@ -1,16 +1,14 @@
-"""CrashTest: crash-test any website in several real browsers at once with Selenium."""
+"""CrashTest: crash-tests a website the way its visitors will."""
+import os
 from pathlib import Path
 
-__version__ = "1.0.0"
+__version__ = "2.0.0"
+HERE = Path(__file__).resolve().parent
+JS_DIR, WEB_DIR, DEMO_DIR = HERE / "js", HERE / "web", HERE / "demo_site"
+# Next to the code in a checkout; in the home folder once installed.
+RUNS_DIR = Path(os.environ.get("CRASHTEST_RUNS") or (HERE.parent / "runs" if (HERE.parent / "pyproject.toml").exists() else Path.home() / "CrashTest"))
+DEFAULT_PORT = 8787
 
-PACKAGE_DIR = Path(__file__).resolve().parent
-PROJECT_DIR = PACKAGE_DIR.parent
-WEB_DIR = PROJECT_DIR / "web"
-DEMO_DIR = PROJECT_DIR / "demo_site"
-REPORTS_DIR = PROJECT_DIR / "reports"
-JS_DIR = PACKAGE_DIR / "js"
 
-DEFAULT_PORT = 8765
-DEFAULT_WINDOWS = 6
-# Bottom share of the screen left free so the dashboard's live ticker stays visible.
-BOTTOM_RESERVE = 0.14
+def js(name: str) -> str:
+    return (JS_DIR / name).read_text(encoding="utf-8")
