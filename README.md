@@ -6,29 +6,31 @@ CrashTest opens a website in real browsers as different visitors, checks what go
 
 **New: the [truth test](#truth-test).** You press *Place order* and the connection drops. Does the site tell you what really happened, or do you end up paying twice?
 
-### [⬇ Download for Windows](https://github.com/pranavshantagiri/crashtest/releases/latest/download/CrashTest-Windows-Setup.exe)
+### [⬇ Download for Windows](https://github.com/pranavshantagiri/crashtest/releases/latest/download/CrashTest-Windows-Setup.exe) &nbsp;·&nbsp; [⬇ Download for Mac](https://github.com/pranavshantagiri/crashtest/releases/latest/download/CrashTest-Mac.zip)
 
-On a Mac or Linux, use [this one line](#mac-and-linux). Free, with no account, and the Windows app needs nothing else installed. It runs on your own computer and your reports stay there.
+Free, with no account and no Python needed. On Linux, use [this one line](#linux-or-a-terminal). It runs on your own computer and your reports stay there.
 
 ![The verdict: a score out of 100, seven areas and the first thing to fix](docs/verdict.png)
 
 ## Start in three steps
 
-1. **Download** it with the link above and open the file.
-2. **Get past the warning:** choose **More info**, then **Run anyway**. Windows shows it because the app isn't signed with a paid certificate.
+1. **Download** it with a link above and open the file.
+2. **Get past the warning.** It appears because the app isn't signed with a paid certificate.
+   - **Windows:** choose **More info**, then **Run anyway**.
+   - **Mac:** move CrashTest to Applications and open it once. Then go to **System Settings, Privacy & Security** and choose **Open Anyway**.
 3. **Type a website address** and press **Crash it**. No site at hand? Press **Try the broken demo shop**, which has ten planted bugs.
 
 The report opens by itself after a minute or two.
 
 ![The start page](docs/home.png)
 
-**You need** Windows 10 or 11. Edge, which comes with Windows, is enough. Chrome and Firefox are tested too if you have them.
+**You need** Windows 10 or 11, or a Mac with Apple silicon (M1 or newer). On Windows, the built-in Edge is enough. On a Mac, install Chrome. Firefox is tested too if you have it.
 
 **To add an iPhone visitor**, press **Add an iPhone visitor** in the app. It downloads Safari's engine once.
 
 **To close it**, press **Quit** in the app. Closing the tab leaves it running, and opening CrashTest again brings it back.
 
-### Mac and Linux
+### Linux, or a terminal
 
 You need Chrome. With [uv](https://docs.astral.sh/uv/getting-started/installation/), one line downloads and opens it:
 

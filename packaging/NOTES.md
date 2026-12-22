@@ -7,7 +7,7 @@ Also new, and optional: AI can read unclear messages, and coding assistants can 
 ## Download
 
 - **Windows 10 or 11:** `CrashTest-Windows-Setup.exe`
-- **Mac with Apple silicon (M1 or newer):** `CrashTest-Mac.zip`, if it is listed below. Otherwise use [this one line](https://github.com/pranavshantagiri/crashtest#mac-and-linux)
+- **Mac with Apple silicon (M1 or newer):** `CrashTest-Mac.zip`
 
 Open it, then press **Try the broken demo shop**. Python isn't needed. You need Chrome or Edge, and Firefox is used too if you have it.
 
