@@ -86,7 +86,8 @@
 
   // ---- limits
   const gaps = [r.outcome === 'graded' && r.options.speed && r.speed.length < 2 && 'Speed could not be fully measured, so ' + (r.speed.length ? 'only one visitor counts towards it.' : 'it is left out of the score.'),
-    r.missing.includes('webkit') && 'Safari\'s engine was not available on this computer, so iPhones were not tested.', r.missing.includes('firefox') && 'Firefox was not available.', r.missing.includes('edge') && 'Edge was not available.',
+    r.missing.includes('webkit') && 'Safari\'s engine was not available on this computer, so iPhones were not tested.', r.stand_in && `Chrome was not installed, so ${r.stand_in}, which uses the same engine, stood in for it.`,
+    r.missing.includes('firefox') && 'Firefox was not available.', r.missing.includes('edge') && 'Edge was not available.',
     r.links && r.links.unverified > 0 && `${plural(r.links.unverified, 'link')} could not be verified and ${r.links.unverified === 1 ? 'is' : 'are'} not counted as broken.`,
     'Phones and tablets are simulated in desktop browsers. Check important pages on a real phone too.', 'Automatic checks find only part of all accessibility problems. A person should test with a keyboard and a screen reader.',
     'Pages behind a login, forms and payments were not tested.'].filter(Boolean);

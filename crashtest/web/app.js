@@ -4,7 +4,7 @@ const post = async (path, body) => {
   const r = await fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
   const d = await r.json(); if (!r.ok) throw new Error(d.error); return d;
 };
-let watching = null;
+let watching = null, stopped = false;
 
 async function start(url) {
   $('problem').textContent = '';
@@ -30,6 +30,7 @@ function screen(s) {
 }
 
 async function tick() {
+  if (stopped) return;
   let s; try { s = await (await fetch('/api/live')).json(); } catch (e) { $('problem').textContent = 'CrashTest has stopped. Start it again from the terminal.'; $('start').hidden = false; $('live').hidden = true; return; }
   const on = s.state === 'running';
   if (on) {
@@ -46,6 +47,26 @@ async function tick() {
   watching = null; $('live').hidden = true; $('start').hidden = $('past').hidden = false; past();
 }
 
+async function about() {
+  let a; try { a = await (await fetch('/api/about')).json(); } catch (e) { return; }
+  const b = a.browsers, names = [b.chrome ? 'Chrome' : b.edge && 'Edge in place of Chrome', b.edge && b.chrome && 'Edge', b.firefox && 'Firefox', b.webkit && 'iPhone'].filter(Boolean);
+  const line = [names.length ? `Tests with ${names.join(', ')}. ` : 'No browser was found. Install Google Chrome, then reload this page. '];
+  if (!b.webkit) {
+    if (a.iphone.state === 'working') { line.push('Adding the iPhone visitor. This can take a few minutes.'); setTimeout(about, 1500); }
+    else {
+      const add = h('button', { type: 'button' }, 'Add an iPhone visitor');
+      add.onclick = async () => { await post('/api/add-iphone', {}); about(); };
+      line.push(add, h('span', {}, ' ' + (a.iphone.error ? 'That didn\'t work: ' + a.iphone.error : 'Downloads Safari\'s engine from Playwright, once.')));
+    }
+  }
+  $('setup').replaceChildren(...line);
+}
+$('quit').onclick = async () => {
+  const busy = watching && !confirm('A test is running. Quit anyway?'); if (busy) return;
+  try { await post('/api/quit', {}); } catch (e) {}
+  document.querySelector('main').replaceChildren(h('h1', { style: 'margin-top:56px' }, 'CrashTest is closed.'), h('p', { className: 'soft' }, 'You can close this tab.')); $('quit').remove(); watching = null; stopped = true;
+};
+
 async function past() {
   const list = await (await fetch('/api/history')).json();
   $('past').hidden = !list.length;
@@ -59,3 +80,4 @@ async function past() {
   }));
 }
 tick();
+about();

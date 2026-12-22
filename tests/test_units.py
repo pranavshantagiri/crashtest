@@ -79,3 +79,15 @@ def test_other_websites_cannot_drive_the_app():
     assert call("POST", "/api/delete", json.dumps({"id": "../crashtest"}), **kind) == 404
     assert app.current is None
     httpd.shutdown()
+
+
+def test_app_reports_itself_and_quits():
+    import urllib.request
+    from crashtest.__main__ import already_open
+    httpd, app = server.serve(0)
+    port = httpd.server_address[1]
+    assert already_open(port) and not already_open(9)
+    req = urllib.request.Request(f"http://localhost:{port}/api/quit", b"{}", {"Content-Type": "application/json"})
+    urllib.request.urlopen(req, timeout=5).read()
+    assert app.quit.wait(2)
+    httpd.shutdown()

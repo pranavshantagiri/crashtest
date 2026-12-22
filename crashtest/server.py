@@ -4,12 +4,14 @@ import json
 import mimetypes
 import re
 import shutil
+import sys
 import threading
+import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
-from . import DEMO_DIR, RUNS_DIR, WEB_DIR, run as runs, safety
+from . import DEMO_DIR, RUNS_DIR, WEB_DIR, __version__, run as runs, safety, setup
 
 mimetypes.add_type("image/webp", ".webp")
 mimetypes.add_type("text/javascript", ".js")
@@ -20,6 +22,8 @@ class App:
     def __init__(self):
         self.current: runs.Run | None = None
         self.lock = threading.Lock()
+        self.quit = threading.Event()
+        self.last_seen = time.monotonic()
 
     def start(self, url: str, options: runs.Options) -> runs.Run:
         with self.lock:
@@ -73,6 +77,7 @@ def handler(app: App, port: int):
         def do_GET(self):
             if not self.allowed():
                 return self.send(403, {"error": "Forbidden"})
+            app.last_seen = time.monotonic()
             path = urlsplit(self.path).path
             if path == "/":
                 return self.file(WEB_DIR, "index.html")
@@ -84,6 +89,8 @@ def handler(app: App, port: int):
                 return self.file(RUNS_DIR, path[6:])
             if path == "/api/live":
                 return self.send(200, app.current.live() if app.current else {"state": "idle"})
+            if path == "/api/about":
+                return self.send(200, {"app": "CrashTest", "version": __version__, **setup.status()})
             if path == "/api/history":
                 return self.send(200, runs.history())
             if path.startswith("/api/frame/"):
@@ -107,6 +114,12 @@ def handler(app: App, port: int):
                     url = safety.normalise(str(data.get("url", "")))
                     o = runs.Options(pages=max(1, min(25, int(data.get("pages", 3)))), stress=bool(data.get("stress", True)), speed=bool(data.get("speed", True)))
                     return self.send(200, {"id": app.start(url, o).id})
+                if self.path == "/api/quit":
+                    self.send(200, {"ok": True})
+                    return app.quit.set()
+                if self.path == "/api/add-iphone":
+                    setup.add_iphone()
+                    return self.send(200, setup.status())
                 if self.path == "/api/delete":
                     name = str(data.get("id", ""))
                     if not ID.match(name) or not runs.read(RUNS_DIR / name):
@@ -121,12 +134,16 @@ def handler(app: App, port: int):
     return Handler
 
 
+class Server(ThreadingHTTPServer):
+    request_queue_size = 64
+    daemon_threads = True
+    allow_reuse_address = sys.platform != "win32"  # there it would let two programs share the port
+
+
 def serve(port: int) -> tuple[ThreadingHTTPServer, App]:
     app = App()
-    ThreadingHTTPServer.request_queue_size = 64
-    httpd = ThreadingHTTPServer(("127.0.0.1", port), handler(app, port))
+    httpd = Server(("127.0.0.1", port), handler(app, port))
     if port == 0:
         httpd.RequestHandlerClass = handler(app, httpd.server_address[1])
-    httpd.daemon_threads = True
     threading.Thread(target=httpd.serve_forever, daemon=True).start()
     return httpd, app

@@ -135,7 +135,7 @@ class Run:
         o = self.options
         devices = [d for d in await b.available() if not o.devices or d.id in o.devices]
         if not devices:
-            raise RuntimeError("No usable browser found. Install Chrome, Edge or Firefox.")
+            raise RuntimeError("No browser was found. Install Google Chrome from google.com/chrome, then try again.")
         fs, album = rules.Findings(), Album(self.folder / "img")
         self.phase = "Visiting the first page"
         first = await self._page(b, devices, self.url, fs, album, True)
@@ -215,7 +215,7 @@ class Run:
     def _finish(self, pages, findings, stressed, lab, checked, b, count):
         result = self._base() | {"outcome": "graded", **rules.grade(findings, count, lab, bool(stressed)), "findings": findings, "pages": pages,
                                  "stress": stressed, "speed": lab, "links": {k: checked[k] for k in ("found", "checked", "unverified")},
-                                 "missing": sorted(b.missing), "compare": None}
+                                 "missing": sorted(b.missing), "stand_in": b.stand_in, "compare": None}
         result["compare"] = compare(previous(result, self.folder.parent), result)
         self.result = result
         self.save()

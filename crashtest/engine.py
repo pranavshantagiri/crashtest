@@ -8,7 +8,7 @@ from urllib.parse import urlsplit
 from PIL import Image
 from playwright.async_api import Error, TimeoutError as PwTimeout, async_playwright
 
-from . import js
+from . import js, setup  # noqa: F401  (setup points the packaged app at its browsers)
 from .devices import DEVICES, ENGINES, Device
 
 log = logging.getLogger("crashtest")
@@ -43,6 +43,7 @@ class Browsers:
     def __init__(self, at_once: int = 4):
         self._open, self._locks = {}, {b: asyncio.Lock() for b in ENGINES}
         self.missing: dict[str, str] = {}
+        self.stand_in = ""  # who plays Chrome when it is not installed
         self.slots = asyncio.Semaphore(at_once)
 
     async def __aenter__(self):
@@ -67,13 +68,15 @@ class Browsers:
                 kind, channel, _ = ENGINES[name]
                 options = [{"channel": channel}] if channel else [{}]
                 if name == "chrome":
-                    options.append({})  # Playwright's own Chromium, e.g. in CI
+                    options += [{}, {"channel": "msedge"}]  # Playwright's own Chromium, or Edge: the same engine
                 elif name == "firefox":
                     options.append({})
                 problem = ""
                 for opt in options:
                     try:
                         browser = self._open[name] = await getattr(self.pw, kind).launch(timeout=45000, **opt)
+                        if name == "chrome" and opt != options[0]:
+                            self.stand_in = "Edge" if opt else "Chromium"
                         return browser
                     except Error as err:
                         problem = problem or str(err).splitlines()[0]

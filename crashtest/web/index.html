@@ -2,13 +2,14 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>CrashTest</title><meta name="description" content="Crash-test a website the way its visitors will.">
 <link rel="stylesheet" href="/web/style.css"><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 2 2'%3E%3Ccircle cx='1' cy='1' r='1' fill='%2314171a'/%3E%3Cpath d='M1 1V0a1 1 0 0 0-1 1zM1 1v1a1 1 0 0 0 1-1z' fill='%23ffd21a'/%3E%3C/svg%3E"></head>
-<body><header class="bar"><span class="logo" aria-hidden="true"></span><b>CrashTest</b></header>
+<body><header class="bar"><span class="logo" aria-hidden="true"></span><b>CrashTest</b><span class="gap"></span><button type="button" id="quit">Quit</button></header>
 <main>
   <section id="start" class="start"><h1>Break your website before your visitors do.</h1>
     <form id="form"><input type="text" id="url" aria-label="Website address" placeholder="example.com" autocomplete="url" spellcheck="false" required><button class="go">Crash it</button></form>
     <div class="opts"><label>Pages <select id="pages"><option>1<option selected>3<option>5<option>10<option>25</select></label>
       <label><input type="checkbox" id="stress" checked> Crash tests</label><label><input type="checkbox" id="speed" checked> Speed lab</label>
       <button type="button" id="demo">Try the broken demo shop</button></div>
+    <p id="setup" class="soft small" aria-live="polite"></p>
     <p id="problem" class="bad" role="alert"></p></section>
   <section id="live" hidden><h1 id="phase" aria-live="polite"></h1><p class="soft" id="where"></p><div class="screens" id="screens"></div><div class="logline" id="log"></div></section>
   <section id="past"><h2>Past runs</h2><ul class="runs" id="runs"></ul></section>

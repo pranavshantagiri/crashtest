@@ -7,3 +7,7 @@ web.before-restyle/
 *.pptx
 .env
 DEMO_SCRIPT.md
+build/
+dist/
+packaging/icon.*
+*.egg-info/

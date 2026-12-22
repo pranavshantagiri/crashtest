@@ -6,15 +6,58 @@
 """
 import argparse
 import asyncio
+import json
 import logging
 import sys
 import time
+import urllib.request
 import webbrowser
 from pathlib import Path
 
 from . import DEFAULT_PORT, __version__, export, safety, server
 from .rules import CATEGORIES, RANK
 from .run import Options, Run
+
+
+IDLE_LIMIT = 2 * 60 * 60  # seconds without anyone looking, after which the app closes itself
+
+
+def already_open(port: int) -> bool:
+    try:
+        with urllib.request.urlopen(urllib.request.Request(f"http://127.0.0.1:{port}/api/about"), timeout=3) as r:
+            return json.loads(r.read()).get("app") == "CrashTest"
+    except (OSError, ValueError):
+        return False
+
+
+def open_app(port: int, show: bool) -> int:
+    httpd = None
+    for p in range(port, port + 10):
+        try:
+            httpd, app = server.serve(p)
+            break
+        except OSError:
+            if already_open(p):
+                print(f"CrashTest is already open at http://localhost:{p}")
+                if show:
+                    webbrowser.open(f"http://localhost:{p}")
+                return 0  # otherwise another program uses this port: try the next
+    if httpd is None:
+        print(f"No free port between {port} and {port + 9}. Choose another with --port.")
+        return 2
+    address = f"http://localhost:{p}"
+    print(f"CrashTest {__version__} is open at {address}\nPress Ctrl+C here, or Quit in the app, to stop.")
+    if show:
+        webbrowser.open(address)
+    try:
+        while not app.quit.wait(1):
+            busy = app.current and app.current.state == "running"
+            if not busy and time.monotonic() - app.last_seen > IDLE_LIMIT:
+                break
+    except KeyboardInterrupt:
+        pass
+    httpd.shutdown()
+    return 0
 
 
 def main(argv=None) -> int:
@@ -41,21 +84,7 @@ def main(argv=None) -> int:
     logging.basicConfig(level=logging.INFO if getattr(a, "verbose", False) else logging.WARNING, format="%(message)s")
 
     if a.command != "scan":
-        try:
-            httpd, _ = server.serve(a.port)
-        except OSError:
-            print(f"Port {a.port} is busy. Is CrashTest already open? Otherwise try --port {a.port + 1}.")
-            return 2
-        address = f"http://localhost:{a.port}"
-        print(f"CrashTest {__version__} is open at {address}\nPress Ctrl+C to stop.")
-        if not a.no_open:
-            webbrowser.open(address)
-        try:
-            while True:
-                time.sleep(1)
-        except KeyboardInterrupt:
-            httpd.shutdown()
-        return 0
+        return open_app(a.port, not a.no_open)
 
     httpd = None
     if a.url in ("demo", "demo:buggy"):
