@@ -25,6 +25,11 @@ try:
             time.sleep(1)
     print(about)
     assert b"Crash it" in call("/")
+    call("/api/add-iphone", {})  # the button in the app
+    end = time.time() + 300
+    while (about := json.loads(call("/api/about")))["iphone"]["state"] == "working" and time.time() < end:
+        time.sleep(2)
+    assert about["browsers"]["webkit"], about
     call("/api/run", {"url": BASE + "/demo/?bug=1", "pages": 1, "speed": False})
     end = time.time() + 240
     while (live := json.loads(call("/api/live")))["state"] == "running" and time.time() < end:
@@ -33,6 +38,7 @@ try:
     report = call(f"/runs/{live['id']}/report.html").decode()
     result = json.loads(call(f"/runs/{live['id']}/result.json"))
     print("Grade", result["grade"], result["overall"], "with", [v["label"] for v in result["pages"][0]["visits"]], "in", result["seconds"], "s")
+    assert "webkit-iphone" in [v["device"] for v in result["pages"][0]["visits"] if v["state"] == "ok"], result["missing"]
     rules = {f["rule"] for f in result["findings"]}
     assert {"js-error", "broken-image", "too-wide", "stress-third_parties"} <= rules, rules
     assert "data:image/webp" in report

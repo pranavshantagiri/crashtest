@@ -4,30 +4,63 @@
 
 CrashTest opens a website in real browsers as different visitors, checks what goes wrong, then breaks things on purpose to see what survives. You get one report with a score, proof for every problem, who it hurts and how to fix it.
 
-It runs on your own computer. There is no account, and nothing is uploaded.
+### [⬇ Download for Windows](https://github.com/pranavshantagiri/crashtest/releases/latest/download/CrashTest-Windows-Setup.exe) &nbsp;·&nbsp; [⬇ Download for Mac](https://github.com/pranavshantagiri/crashtest/releases/latest/download/CrashTest-Mac.zip)
+
+Free, with no account and no Python needed. It runs on your own computer and uploads nothing.
 
 ![The verdict: a score out of 100, seven areas and the first thing to fix](docs/verdict.png)
 
-**Contents:** [Start](#start) · [A run, step by step](#a-run-step-by-step) · [The visitors](#the-visitors) · [What it checks](#what-it-checks) · [Crash tests](#crash-tests) · [Speed lab](#speed-lab) · [The report](#the-report) · [The score](#the-score) · [Avoiding false alarms](#avoiding-false-alarms) · [Command line](#command-line) · [CI](#in-ci) · [Under the hood](#under-the-hood) · [Limits](#what-it-cant-tell-you) · [Privacy](#privacy-and-safety)
+## Start in three steps
 
-## Start
+1. **Download** it with a link above and open the file.
+2. **Get past the warning.** It appears because the app isn't signed with a paid certificate.
+   - **Windows:** choose **More info**, then **Run anyway**.
+   - **Mac:** move CrashTest to Applications and open it once. Then go to **System Settings, Privacy & Security** and choose **Open Anyway**.
+3. **Type a website address** and press **Crash it**. No site at hand? Press **Try the broken demo shop**, which has nine planted bugs.
 
-You need [Python](https://www.python.org/downloads/) 3.11 or newer and Google Chrome. Microsoft Edge and Firefox are used too if you have them.
-
-```
-git clone https://github.com/pranavshantagiri/crashtest
-cd crashtest
-pip install .
-crashtest
-```
-
-The app opens at `http://localhost:8787`. Type an address and press **Crash it**, or press **Try the broken demo shop** to see a site with nine planted bugs.
-
-If your terminal can't find `crashtest`, use `python -m crashtest`.
-
-**For the iPhone visitor**, add Safari's engine: `python -m playwright install webkit`. Without it, that visitor is left out and the report says so.
+The report opens by itself after a minute or two.
 
 ![The start page](docs/home.png)
+
+**You need** Windows 10 or 11, or a Mac with Apple silicon, and Chrome. On Windows, Edge is enough. Firefox is tested too if you have it.
+
+**To add an iPhone visitor**, press **Add an iPhone visitor** in the app. It downloads Safari's engine once.
+
+**To close it**, press **Quit** in the app. Closing the tab leaves it running, and opening CrashTest again brings it back.
+
+<details>
+<summary><b>Linux, or if you prefer a terminal</b></summary>
+
+With [uv](https://docs.astral.sh/uv/getting-started/installation/), one line downloads and opens it:
+
+```
+uvx --from git+https://github.com/pranavshantagiri/crashtest crashtest
+```
+
+With Python 3.11 or newer:
+
+```
+pip install git+https://github.com/pranavshantagiri/crashtest
+python -m crashtest
+```
+
+To add the iPhone visitor, use the button in the app, or on Linux run `python -m playwright install --with-deps webkit`.
+</details>
+
+<details>
+<summary><b>Something isn't working</b></summary>
+
+| Problem | Try this |
+|---|---|
+| Nothing opens | Go to `http://localhost:8787` in your browser |
+| "No browser was found" | Install [Google Chrome](https://www.google.com/chrome/) and start again |
+| The iPhone visitor can't be added | Your antivirus may have removed it. Everything else works without it |
+| "Turned away by the site" | The site blocks automated visitors, so it can't be graded |
+| It is slow | Plug in your laptop, close heavy programs, or untick **Speed lab** |
+| It still doesn't start | [Open an issue](https://github.com/pranavshantagiri/crashtest/issues) and attach `problem.log` from the `CrashTest` folder in your home folder, if it exists |
+</details>
+
+**More:** [A run, step by step](#a-run-step-by-step) · [The visitors](#the-visitors) · [What it checks](#what-it-checks) · [Crash tests](#crash-tests) · [Speed lab](#speed-lab) · [The report](#the-report) · [The score](#the-score) · [Avoiding false alarms](#avoiding-false-alarms) · [Command line](#command-line) · [CI](#in-ci) · [Under the hood](#under-the-hood) · [Limits](#what-it-cant-tell-you) · [Privacy](#privacy-and-safety)
 
 ## A run, step by step
 
@@ -53,7 +86,7 @@ You can watch it happen:
 | Laptop | Edge | 1366 × 768 | first page |
 | Tablet | Chrome, with touch | 800 × 1208 | first page |
 
-Chrome, Edge and Firefox are the real programs installed on your computer. Each visit starts clean, with no cookies or saved files.
+Chrome, Edge and Firefox are the real programs installed on your computer. If Chrome is missing, Edge stands in for it, because it uses the same engine. Each visit starts clean, with no cookies or saved files.
 
 ## What it checks
 
@@ -146,6 +179,8 @@ Grades: A+ from 95, A from 90, B from 80, C from 70, D from 60, and F below that
 
 ## Command line
 
+This needs the terminal version, described under [Start](#start-in-three-steps). If `crashtest` isn't found, use `python -m crashtest`.
+
 ```
 crashtest scan example.com
 crashtest scan example.com --pages 10
@@ -193,6 +228,8 @@ The report is attached to the workflow run.
 | `crashtest/evidence.py` | Cuts out and outlines the pictures |
 | `crashtest/report.py`, `export.py` | Write the report and the CI files |
 | `crashtest/server.py`, `web/` | The app |
+| `crashtest/setup.py` | Finds your browsers and adds the iPhone visitor |
+| `packaging/` | Builds the Windows and Mac downloads |
 | `crashtest/demo_site/` | The demo shop. Its planted bugs are explained in `bug.js` |
 
 Built with [Playwright](https://playwright.dev), which drives every browser, axe-core (MPL 2.0) and Pillow. The app itself is plain HTML, CSS and JavaScript with nothing to build.
@@ -210,7 +247,7 @@ Built with [Playwright](https://playwright.dev), which drives every browser, axe
 ## Privacy and safety
 
 - The app answers only your own computer, and other websites can't control it.
-- Reports stay in the `runs` folder, or in `CrashTest` in your home folder once installed. Set `CRASHTEST_RUNS` to choose another place.
+- Reports stay in the `CrashTest` folder in your home folder. If you run it from a copy of the code, they are in `runs`. Set `CRASHTEST_RUNS` to choose another place.
 - Reports contain pictures of the pages you tested, so look before you share one.
 - Test sites you own or have permission to test. A run makes a few dozen page visits.
 
