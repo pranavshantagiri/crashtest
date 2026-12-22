@@ -28,3 +28,20 @@ Name: "{autoprograms}\CrashTest"; Filename: "{app}\CrashTest.exe"
 Name: "{autodesktop}\CrashTest"; Filename: "{app}\CrashTest.exe"
 [Run]
 Filename: "{app}\CrashTest.exe"; Flags: nowait skipifsilent
+[Code]
+// With every page switched off, Inno Setup still stops at "Ready to install". Opening the installer was the decision, so go on.
+var Timer: LongWord;
+function SetTimer(Wnd, Id, Ms, Callback: LongWord): LongWord; external 'SetTimer@user32.dll stdcall';
+function KillTimer(Wnd, Id: LongWord): LongWord; external 'KillTimer@user32.dll stdcall';
+
+procedure GoOn(Wnd, Msg, Id, Time: LongWord);
+begin
+  if not WizardForm.Visible then Exit;
+  KillTimer(0, Timer);
+  if WizardForm.CurPageID = wpReady then WizardForm.NextButton.OnClick(WizardForm.NextButton);
+end;
+
+procedure InitializeWizard;
+begin
+  if not WizardSilent then Timer := SetTimer(0, 0, 100, CreateCallback(@GoOn));
+end;
