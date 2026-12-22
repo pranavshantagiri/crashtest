@@ -243,7 +243,7 @@ def previous(result: dict, root: Path) -> dict | None:
         if not folder.name.endswith(result["id"][16:]):
             continue
         r = read(folder)
-        if r and r["url"] == result["url"] and r["outcome"] == "graded" and r["options"] == json.loads(json.dumps(result["options"])):
+        if r and not r.get("kind") and r["url"] == result["url"] and r["outcome"] == "graded" and r["options"] == json.loads(json.dumps(result["options"])):
             return r
     return None
 
@@ -267,5 +267,5 @@ def history(limit: int = 60) -> list[dict]:
     for folder in sorted(RUNS_DIR.glob("*"), reverse=True)[:limit] if RUNS_DIR.exists() else []:
         r = read(folder)
         if r:
-            out.append({k: r[k] for k in ("id", "url", "when", "overall", "grade", "outcome")} | {"findings": len(r["findings"]), "pages": len(r["pages"])})
+            out.append({k: r[k] for k in ("id", "url", "when", "overall", "grade", "outcome")} | {"findings": len(r["findings"]), "pages": len(r["pages"]), "kind": r.get("kind", "crash"), "honest": r.get("honest"), "tests": len(r.get("tests", []))})
     return out

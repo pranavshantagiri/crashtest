@@ -9,6 +9,7 @@
    7. Edge-only bug    - a style that only breaks the layout in Microsoft Edge
    8. Single point of failure - the page stays hidden until another domain's script arrives
    9. Keyboard focus   - the focus outline is switched off
+  10. Misleading order button - see app.js. The truth test finds it
 */
 (function () {
   if (!/[?&]bug=1/.test(location.search)) return;

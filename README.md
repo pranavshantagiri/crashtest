@@ -4,9 +4,11 @@
 
 CrashTest opens a website in real browsers as different visitors, checks what goes wrong, then breaks things on purpose to see what survives. You get one report with a score, proof for every problem, who it hurts and how to fix it.
 
+**New: the [truth test](#truth-test).** You press *Place order* and the connection drops. Does the site tell you what really happened, or do you end up paying twice?
+
 ### [⬇ Download for Windows](https://github.com/pranavshantagiri/crashtest/releases/latest/download/CrashTest-Windows-Setup.exe)
 
-On a Mac or Linux, use [this one line](#mac-and-linux). Free, with no account, and the Windows app needs nothing else installed. It runs on your own computer and uploads nothing.
+On a Mac or Linux, use [this one line](#mac-and-linux). Free, with no account, and the Windows app needs nothing else installed. It runs on your own computer and your reports stay there.
 
 ![The verdict: a score out of 100, seven areas and the first thing to fix](docs/verdict.png)
 
@@ -14,7 +16,7 @@ On a Mac or Linux, use [this one line](#mac-and-linux). Free, with no account, a
 
 1. **Download** it with the link above and open the file.
 2. **Get past the warning:** choose **More info**, then **Run anyway**. Windows shows it because the app isn't signed with a paid certificate.
-3. **Type a website address** and press **Crash it**. No site at hand? Press **Try the broken demo shop**, which has nine planted bugs.
+3. **Type a website address** and press **Crash it**. No site at hand? Press **Try the broken demo shop**, which has ten planted bugs.
 
 The report opens by itself after a minute or two.
 
@@ -57,7 +59,7 @@ To add the iPhone visitor, use the button in the app, or on Linux run `python -m
 | It still doesn't start | [Open an issue](https://github.com/pranavshantagiri/crashtest/issues) and attach `problem.log` from the `CrashTest` folder in your home folder, if it exists |
 </details>
 
-**More:** [A run, step by step](#a-run-step-by-step) · [The visitors](#the-visitors) · [What it checks](#what-it-checks) · [Crash tests](#crash-tests) · [Speed lab](#speed-lab) · [The report](#the-report) · [The score](#the-score) · [Avoiding false alarms](#avoiding-false-alarms) · [Command line](#command-line) · [CI](#in-ci) · [Under the hood](#under-the-hood) · [Limits](#what-it-cant-tell-you) · [Privacy](#privacy-and-safety)
+**More:** [A run, step by step](#a-run-step-by-step) · [The visitors](#the-visitors) · [What it checks](#what-it-checks) · [Crash tests](#crash-tests) · [Truth test](#truth-test) · [AI](#ai-if-you-want-it) · [Speed lab](#speed-lab) · [The report](#the-report) · [The score](#the-score) · [Avoiding false alarms](#avoiding-false-alarms) · [Command line](#command-line) · [CI](#in-ci) · [Under the hood](#under-the-hood) · [Limits](#what-it-cant-tell-you) · [Privacy](#privacy-and-safety)
 
 ## A run, step by step
 
@@ -114,6 +116,64 @@ This is what most checkers don't do. Each test breaks one thing inside CrashTest
 A test that doesn't apply, such as dark mode on a site without one, is marked *Not tested*.
 
 ![Crash test results for the demo shop](docs/tests.png)
+
+## Truth test
+
+When something fails, does your site tell its visitor the truth?
+
+1. Open **Truth test** in the app, press **Do the task**, and do it once in the window that opens: place an order, sign up, send a message.
+2. CrashTest repeats the task under five failures.
+3. It compares **what really happened** with **what the page said**. It knows what happened, because it caused the failure.
+
+| Failure | A page that misleads |
+|---|---|
+| The connection drops before anything is sent | "Order placed!" |
+| The server answers with an error | "Order placed!" |
+| The server never answers | Nothing, or "Loading…" forever |
+| It arrives, but the answer gets lost | "Failed, try again", so the visitor orders twice |
+| The visitor presses the button twice | Two orders |
+
+![The truth test on the demo shop: one honest answer out of five](docs/truth.png)
+
+**Nothing is ordered twice.** Only your own first time reaches the server. In the repeats, the last step is caught inside CrashTest's browser and gets a copy of the first answer. Earlier steps, such as logging in or filling a cart, are really repeated.
+
+**How it reads a page:** your first time shows what success looks like on your site, in any language. Clear English messages about failures are understood too. Anything else is marked *check by hand*. A page is only called misleading if it happens twice in a row.
+
+**Use it only on your own site or a test copy.** What you type is not saved, but the report has pictures of the page. It can't do tasks with card forms from another company, file uploads or codes sent by text message.
+
+From a terminal: `crashtest truth demo:buggy`, or `crashtest truth http://localhost:3000 --mine --steps order.txt` with one step per line:
+
+```
+click "Add samosa"
+type "22CS041" into "College roll number"
+click "Place order"
+```
+
+Without `--steps`, a window opens and you do the task yourself.
+
+## AI, if you want it
+
+CrashTest works without AI, and uses none unless you choose it. It is useful in two places.
+
+**1. Let AI read messages the rules can't**, such as errors in other languages. Choose it in the truth test, or add `--ai NAME`:
+
+| Name | What it uses | Tested |
+|---|---|---|
+| `ollama:MODEL` | A model on your own computer through [Ollama](https://ollama.com), offline | Yes, but the small model tried (0.6B) failed the exam below. Use a bigger one |
+| `claude` | Claude Code | Yes |
+| `opencode` | opencode, version 1 | It starts, but no answer was seen yet |
+| `codex` | Codex, with your ChatGPT account | Not yet |
+| `pi` | pi | Not yet |
+
+They use the login you already have. The AI gets only the message on the page, has no tools (Codex has a read-only sandbox), and may answer with one word. Before it is used it must pass a **short exam** with known messages, one of which tries to trick it. If it fails, it isn't used, and the report says so.
+
+**2. Let your coding assistant use CrashTest**, so it can test, fix and test again. This needs the terminal version. For Claude Code:
+
+```
+claude mcp add crashtest -- crashtest mcp
+```
+
+Any other assistant that supports MCP can run the command `crashtest mcp`. Assistants without MCP, such as pi, can run `crashtest scan URL --json`.
 
 ## Speed lab
 
@@ -193,6 +253,7 @@ crashtest scan demo:buggy
 | `--new-only` | With `--fail-on`, ignore problems the previous run already had |
 | `--sarif FILE` | Save results for GitHub code scanning |
 | `--junit FILE` | Save results for other CI systems |
+| `--json` | Print the complete result, for other programs |
 
 Exit codes: `0` nothing at that level, `1` something was found, `2` the site could not be tested.
 
@@ -220,10 +281,12 @@ The report is attached to the workflow run.
 | `crashtest/js/probe.js` | Runs inside the page and measures it without changing it |
 | `crashtest/crawl.py`, `links.py` | Choose pages and check links |
 | `crashtest/stress.py` | The crash tests |
+| `crashtest/truth.py`, `js/recorder.js` | The truth test, and the part that watches you do the task |
+| `crashtest/ai.py`, `mcp.py` | Optional AI: reading messages, and the connection for coding assistants |
 | `crashtest/speed.py` | The speed lab |
 | `crashtest/rules.py` | Turns measurements into findings and scores |
 | `crashtest/evidence.py` | Cuts out and outlines the pictures |
-| `crashtest/report.py`, `export.py` | Write the report and the CI files |
+| `crashtest/report.py`, `truth_report.py`, `export.py` | Write the reports and the CI files |
 | `crashtest/server.py`, `web/` | The app |
 | `crashtest/setup.py` | Finds your browsers and adds the iPhone visitor |
 | `packaging/` | Builds the downloads |
@@ -237,7 +300,8 @@ Built with [Playwright](https://playwright.dev), which drives every browser, axe
 
 - Phones and tablets are simulated. Safari's engine is not Safari on a real iPhone.
 - Automatic checks find only part of all accessibility problems. Have a person test too.
-- It doesn't log in, submit forms or pay.
+- The crash test doesn't log in, submit forms or pay. The truth test does only the task you show it.
+- Nobody can see inside your server from a browser. "Could happen twice" means nothing in the request marks it as a repeat.
 - Some sites turn automated browsers away. CrashTest reports that instead of a grade, and doesn't try to get around it.
 - Speed depends on your computer. Plug in a laptop and close heavy programs first.
 
@@ -245,6 +309,7 @@ Built with [Playwright](https://playwright.dev), which drives every browser, axe
 
 - The app answers only your own computer, and other websites can't control it.
 - Reports stay in the `CrashTest` folder in your home folder. If you run it from a copy of the code, they are in `runs`. Set `CRASHTEST_RUNS` to choose another place.
+- Nothing is sent to an AI unless you choose one. Then it gets the message shown on the page, which can include what the page repeats, such as a name.
 - Reports contain pictures of the pages you tested, so look before you share one.
 - Test sites you own or have permission to test. A run makes a few dozen page visits.
 

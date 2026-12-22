@@ -11,7 +11,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
-from . import DEMO_DIR, RUNS_DIR, WEB_DIR, __version__, run as runs, safety, setup
+from . import DEMO_DIR, RUNS_DIR, WEB_DIR, __version__, run as runs, safety, setup, truth, ai
 
 mimetypes.add_type("image/webp", ".webp")
 mimetypes.add_type("text/javascript", ".js")
@@ -26,10 +26,13 @@ class App:
         self.last_seen = time.monotonic()
 
     def start(self, url: str, options: runs.Options) -> runs.Run:
+        return self.begin(lambda: runs.Run(url, options))
+
+    def begin(self, make):
         with self.lock:
             if self.current and self.current.state == "running":
                 raise RuntimeError("A crash test is already running.")
-            self.current = r = runs.Run(url, options)
+            self.current = r = make()
 
         def work():
             try:
@@ -91,6 +94,8 @@ def handler(app: App, port: int):
                 return self.send(200, app.current.live() if app.current else {"state": "idle"})
             if path == "/api/about":
                 return self.send(200, {"app": "CrashTest", "version": __version__, **setup.status()})
+            if path == "/api/readers":
+                return self.send(200, ai.available())
             if path == "/api/history":
                 return self.send(200, runs.history())
             if path.startswith("/api/frame/"):
@@ -114,6 +119,20 @@ def handler(app: App, port: int):
                     url = safety.normalise(str(data.get("url", "")))
                     o = runs.Options(pages=max(1, min(25, int(data.get("pages", 3)))), stress=bool(data.get("stress", True)), speed=bool(data.get("speed", True)))
                     return self.send(200, {"id": app.start(url, o).id})
+                if self.path == "/demo/order":  # the demo shop's own server
+                    return self.send(200, {"ok": True})
+                if self.path == "/api/truth":
+                    url, reader = safety.normalise(str(data.get("url", ""))), str(data.get("reader", ""))
+                    if data.get("mine") is not True:
+                        return self.send(400, {"error": "Please confirm that this is your own site or a test copy."})
+                    if not ai.known(reader):
+                        return self.send(400, {"error": "That AI isn't known."})
+                    steps = truth.DEMO if data.get("demo") is True else None
+                    return self.send(200, {"id": app.begin(lambda: truth.Truth(url, steps, reader)).id})
+                if self.path == "/api/finished":
+                    if isinstance(app.current, truth.Truth):
+                        app.current.finished = True
+                    return self.send(200, {"ok": True})
                 if self.path == "/api/quit":
                     self.send(200, {"ok": True})
                     return app.quit.set()

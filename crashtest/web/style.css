@@ -40,6 +40,10 @@ figcaption{font-size:14px;color:var(--soft);margin-top:6px}code{font:13px/1.45 C
 .strip{display:flex;gap:16px;overflow-x:auto;padding:14px 0;align-items:flex-start}.strip figure{flex:none}.strip img{height:260px;max-width:none;width:auto}
 table{width:100%;border-collapse:collapse;margin-top:12px;font-variant-numeric:tabular-nums}th{font:600 14px var(--head);color:var(--soft)}th,td{text-align:left;padding:10px 14px 10px 0;border-bottom:1px solid var(--line)}.scroll{overflow-x:auto}
 footer{margin:64px 0 48px;padding-top:20px;border-top:1px solid var(--line)}
+/* truth test */
+.truth{display:grid;grid-template-columns:1fr minmax(220px,38%);gap:24px;padding:18px;margin-top:12px}.truth h3{margin:4px 0 0}.truth dl{display:grid;grid-template-columns:auto 1fr;gap:6px 16px;margin:12px 0 0}.truth img{width:100%;border:1px solid var(--line);border-radius:4px;background:#fff}
+.honest{margin-top:18px;padding:14px 18px}.honest summary{cursor:pointer}.honest label{display:flex;gap:10px;align-items:center;flex-wrap:nowrap;margin:12px 0}.honest input{flex:none}
+@media(max-width:640px){.truth,.truth dl{grid-template-columns:1fr}}
 /* app */
 .start{padding:56px 0 8px}.start h1{font-size:clamp(34px,6vw,60px);max-width:14ch}
 form{display:flex;gap:10px;margin:28px 0 14px;flex-wrap:wrap}input[type=text]{flex:1;min-width:220px;font:18px "Segoe UI",system-ui,sans-serif;padding:12px 16px;border:2px solid var(--ink);border-radius:6px;background:var(--panel);color:var(--ink)}

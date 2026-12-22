@@ -9,8 +9,14 @@
     <div class="opts"><label>Pages <select id="pages"><option>1<option selected>3<option>5<option>10<option>25</select></label>
       <label><input type="checkbox" id="stress" checked> Crash tests</label><label><input type="checkbox" id="speed" checked> Speed lab</label>
       <button type="button" id="demo">Try the broken demo shop</button></div>
+    <details class="panel honest" id="truth"><summary><b>Truth test</b> <span class="soft">Does your site tell the truth when something fails?</span></summary>
+      <p>Do one task yourself, such as placing an order. CrashTest repeats it under five failures and compares what the page says with what really happened.</p>
+      <label><input type="checkbox" id="mine"> This is my own site or a test copy. I know the task is really submitted once, and earlier steps such as logging in are repeated.</label>
+      <label>If a message is unclear <select id="reader"><option value="">leave it for me to check</option></select></label>
+      <p class="soft small" id="sends" hidden>The chosen AI gets the message shown on the page, nothing else. An offline one keeps it on this computer.</p>
+      <div class="opts"><button type="button" id="teach">Do the task</button><button type="button" id="truthdemo">Try it on the demo shop</button></div></details>
     <p id="setup" class="soft small" aria-live="polite"></p>
     <p id="problem" class="bad" role="alert"></p></section>
-  <section id="live" hidden><h1 id="phase" aria-live="polite"></h1><p class="soft" id="where"></p><div class="screens" id="screens"></div><div class="logline" id="log"></div></section>
+  <section id="live" hidden><h1 id="phase" aria-live="polite"></h1><p class="soft" id="where"></p><button type="button" class="go" id="finished" hidden>I've finished</button><div class="screens" id="screens"></div><div class="logline" id="log"></div></section>
   <section id="past"><h2>Past runs</h2><ul class="runs" id="runs"></ul></section>
 </main><script src="/web/app.js"></script></body></html>

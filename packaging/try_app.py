@@ -42,6 +42,15 @@ try:
     rules = {f["rule"] for f in result["findings"]}
     assert {"js-error", "broken-image", "too-wide", "stress-third_parties"} <= rules, rules
     assert "data:image/webp" in report
+    call("/api/truth", {"url": BASE + "/demo/?bug=1", "demo": True, "mine": True})
+    end = time.time() + 240
+    while (live := json.loads(call("/api/live")))["state"] == "running" and time.time() < end:
+        time.sleep(2)
+    assert live["state"] == "done", live
+    told = {t["id"]: t["title"] for t in json.loads(call(f"/runs/{live['id']}/result.json"))["tests"]}
+    print("Truth test", told)
+    assert told["error"] == "False success" and told["offline"] == "Honest" and told["twice"] == "Could happen twice", told
+    assert "data:image/webp" in call(f"/runs/{live['id']}/report.html").decode()
     call("/api/quit", {})
     app.wait(20)
     print("The packaged app works and quits cleanly.")

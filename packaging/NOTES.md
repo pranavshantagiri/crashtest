@@ -1,3 +1,9 @@
+## New in 2.1: the truth test
+
+Do one task on your own site, such as placing an order. CrashTest repeats it under five failures and shows where the page misleads its visitor. Your server gets the task only once. [How it works](https://github.com/pranavshantagiri/crashtest#truth-test)
+
+Also new, and optional: AI can read unclear messages, and coding assistants can run CrashTest themselves.
+
 ## Download
 
 - **Windows 10 or 11:** `CrashTest-Windows-Setup.exe`
