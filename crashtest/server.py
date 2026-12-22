@@ -94,10 +94,15 @@ def handler(app: App, port: int):
         do_HEAD = do_GET
 
         def do_POST(self):
+            # Read it even when refusing: hanging up on unread data resets the connection on Windows
+            try:
+                body = self.rfile.read(max(0, min(int(self.headers.get("Content-Length") or 0), 65536)))
+            except ValueError:
+                body = b""
             if not self.allowed() or "application/json" not in (self.headers.get("Content-Type") or ""):
                 return self.send(403, {"error": "Forbidden"})
             try:
-                data = json.loads(self.rfile.read(min(int(self.headers.get("Content-Length") or 0), 4096)) or b"{}")
+                data = json.loads(body or b"{}")
                 if self.path == "/api/run":
                     url = safety.normalise(str(data.get("url", "")))
                     o = runs.Options(pages=max(1, min(25, int(data.get("pages", 3)))), stress=bool(data.get("stress", True)), speed=bool(data.get("speed", True)))

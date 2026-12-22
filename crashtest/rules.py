@@ -284,7 +284,7 @@ def stress_findings(fs: Findings, url: str, results: list[dict]):
 def speed_findings(fs: Findings, url: str, lab: list[dict]):
     for r in lab:
         who, where = ("Visitors on phones and slow connections." if r["id"] == "phone" else "Everyone, even on good connections."), [r["label"]]
-        good, poor = (2500, 4000) if r["id"] == "phone" else (2000, 3000)
+        good, poor = (2500, 4000) if r["id"] == "phone" else (2500, 3500)
         if r["lcp"] is None or r["lcp"] > good:
             shown = f"{r['lcp'] / 1000:.1f} s" if r["lcp"] is not None else "over 30 s"
             fs.add("slow", "speed", "serious" if r["lcp"] is None or r["lcp"] > poor else "moderate", f"Main content takes {shown} on a " + r["id"],

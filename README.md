@@ -2,79 +2,218 @@
 
 **Break your website before your visitors do.**
 
-CrashTest opens your site in real browsers as different visitors, then breaks things on purpose to see what survives. It gives you one report with proof, the people affected and the fix for every problem.
+CrashTest opens a website in real browsers as different visitors, checks what goes wrong, then breaks things on purpose to see what survives. You get one report with a score, proof for every problem, who it hurts and how to fix it.
 
-![A CrashTest report](docs/report.png)
+It runs on your own computer. There is no account, and nothing is uploaded.
+
+![The verdict: a score out of 100, seven areas and the first thing to fix](docs/verdict.png)
+
+**Contents:** [Start](#start) · [A run, step by step](#a-run-step-by-step) · [The visitors](#the-visitors) · [What it checks](#what-it-checks) · [Crash tests](#crash-tests) · [Speed lab](#speed-lab) · [The report](#the-report) · [The score](#the-score) · [Avoiding false alarms](#avoiding-false-alarms) · [Command line](#command-line) · [CI](#in-ci) · [Under the hood](#under-the-hood) · [Limits](#what-it-cant-tell-you) · [Privacy](#privacy-and-safety)
 
 ## Start
 
-You need Python 3.11 or newer, and Chrome. Edge and Firefox are used if you have them.
+You need [Python](https://www.python.org/downloads/) 3.11 or newer and Google Chrome. Microsoft Edge and Firefox are used too if you have them.
 
 ```
+git clone https://github.com/pranavshantagiri/crashtest
+cd crashtest
 pip install .
 crashtest
 ```
 
-The app opens in your browser. Enter an address, or press **Try the broken demo shop**.
+The app opens at `http://localhost:8787`. Type an address and press **Crash it**, or press **Try the broken demo shop** to see a site with nine planted bugs.
 
-Safari's engine, for the iPhone visitor, is a separate download: `python -m playwright install webkit`.
+If your terminal can't find `crashtest`, use `python -m crashtest`.
 
-## What it does
+**For the iPhone visitor**, add Safari's engine: `python -m playwright install webkit`. Without it, that visitor is left out and the report says so.
 
-**Visits like people do.** Laptop, Android phone, tablet and iPhone, in Chrome, Edge, Firefox and Safari's engine. It picks a varied handful of pages, respects `robots.txt`, and skips links that could change something.
+![The start page](docs/home.png)
 
-**Runs crash tests.** One failure at a time, all inside its own browser:
+## A run, step by step
 
-| Test | Question |
+1. **Visit.** Every visitor opens your first page at the same time, scrolls it, and reports what it saw.
+2. **Explore.** CrashTest picks more pages (3 in total unless you choose otherwise). It takes one of each kind before a second of any, follows `robots.txt`, and avoids links such as log out, delete or add to cart.
+3. **Confirm.** Suspicious differences are looked at again. Links are checked gently, 25 at most.
+4. **Crash tests.** Things are broken on purpose, one at a time.
+5. **Speed lab.** The page is loaded several times with nothing else running.
+6. **Report.** Everything is scored, compared with your previous run and saved.
+
+You can watch it happen:
+
+![Five browsers testing the demo shop live](docs/live.png)
+
+## The visitors
+
+| Visitor | Browser | Screen | Used on |
+|---|---|---|---|
+| Laptop | Chrome | 1366 × 768 | every page |
+| Android phone | Chrome, with touch and a phone's sharp screen | 412 × 839 | every page |
+| Laptop | Firefox | 1366 × 768 | every page |
+| iPhone | Safari's engine (WebKit) | 393 × 659 | every page, if installed |
+| Laptop | Edge | 1366 × 768 | first page |
+| Tablet | Chrome, with touch | 800 × 1208 | first page |
+
+Chrome, Edge and Firefox are the real programs installed on your computer. Each visit starts clean, with no cookies or saved files.
+
+## What it checks
+
+| Area | Problems it finds |
 |---|---|
-| Every other domain goes down | Does someone else's outage take your page with it, and whose? |
-| Its own data requests fail | Is there still a page, or a blank screen? |
-| JavaScript never runs | Is there anything to read? |
-| Tiny screen or 400% zoom | Does it still fit? |
-| Translated into a longer language | Is text cut off? |
-| Visitor uses dark mode | Is it still readable? |
-| Visitor has no mouse | Can you see where you are, and get out again? |
+| **Works** | Pages that answer with an error, JavaScript errors, scripts, styles or data that fail to load, broken images, broken links |
+| **Every device** | Sideways scrolling and the element causing it, pages not made for phones, tiny text, pages that are blank or laid out differently in one browser |
+| **Accessible** | WCAG 2.0 to 2.2 rules, levels A and AA, from [axe-core](https://github.com/dequelabs/axe-core), on laptop and phone. Also zoom, dark mode and keyboard use |
+| **Fast** | Slow main content, scripts that freeze the page, content that jumps around |
+| **Survives failure** | Pages that fall apart when something else fails |
+| **Easy to find** | Missing title, description, main heading or sharing preview, pages hidden from search engines |
+| **Safe** | No encryption, code loaded over an unencrypted connection, missing protective headers |
 
-**Checks before it accuses.** A crash test must fail twice. A browser difference must appear twice in that browser and never between two Chrome visits. A slow or fussy server is not a broken link. What is still uncertain is marked, and costs half.
+## Crash tests
 
-**Remembers.** Run it again and it shows what is new and what is gone.
+This is what most checkers don't do. Each test breaks one thing inside CrashTest's own browser. Your website is never attacked or changed.
+
+| Test | How it is done | It fails when |
+|---|---|---|
+| **Every other domain goes down** | Blocks every request to other domains, then finds the one to blame | Over half of the text disappears |
+| **Its own data requests fail** | Blocks the page's background requests to its own servers | Over half of the text disappears |
+| **JavaScript never runs** | Turns JavaScript off | Over 80% of the text is missing |
+| **Tiny screen or 400% zoom** | Uses a 320-pixel screen (WCAG 1.4.10) | The page scrolls sideways |
+| **Translated into a longer language** | Makes every text about 40% longer | Text is cut off or the page gets too wide |
+| **Visitor uses dark mode** | Asks the site for dark mode | More text becomes too faint to read |
+| **Visitor has no mouse** | Presses Tab up to 40 times | Focus gets stuck, or often can't be seen |
+
+A test that doesn't apply, such as dark mode on a site without one, is marked *Not tested*.
+
+![Crash test results for the demo shop](docs/tests.png)
+
+## Speed lab
+
+Speed is measured last, one load at a time, because browsers sharing a computer slow each other down. Every load starts with an empty cache.
+
+| Simulated visitor | Connection | Processor |
+|---|---|---|
+| Mid-range phone | Slow 4G | 4 times slower |
+| Laptop | Broadband | Full speed |
+
+It takes three loads, up to five if they disagree, and reports the middle result:
+
+- **First content:** when anything appears.
+- **Main content:** when the biggest thing on screen appears (LCP). Under 2.5 s is good.
+- **Frozen by scripts:** how long taps and clicks are ignored.
+- **Layout shift:** how much the page jumps (CLS). Under 0.1 is good.
+
+## The report
+
+Problems are listed worst first. Open one to see what is wrong, who it hurts, how to fix it, where it was seen, and a picture with the element outlined.
+
+![One finding, opened: the layout breaks only in Edge](docs/finding.png)
+
+- **Copy fix list** gives you all of it as text for a developer or a coding assistant.
+- **Since last time** shows what is new and what is no longer found. Run the same address with the same settings again to see it.
+- **What this report can't tell you** lists what wasn't tested in that run.
+
+Every run is saved in its own folder:
+
+| File | What it is |
+|---|---|
+| `report.html` | The whole report in one file, pictures included. Email it or archive it |
+| `fix-brief.md` | The fix list |
+| `result.json` | All the data, for your own tools |
+
+## The score
+
+| Works | Every device | Accessible | Fast | Survives failure | Easy to find | Safe |
+|---|---|---|---|---|---|---|
+| 25 | 20 | 20 | 15 | 10 | 5 | 5 |
+
+Each area starts at 100 and drops with every finding:
+
+- **Critical** costs most, then **serious**, **moderate** and **minor**.
+- Each further problem costs a little less than the one before.
+- A finding that is not fully confirmed costs half. One that affects only some of the tested pages costs less.
+- **Fast** comes from the speed lab, using [Lighthouse's published scoring curves](https://developer.chrome.com/docs/lighthouse/performance/performance-scoring) without its Speed Index. Expect a similar number, not the same one.
+
+Good averages can't hide a broken site: a confirmed critical problem caps the total at 59, and two serious ones in *Works* or *Every device* cap it at 74.
+
+Grades: A+ from 95, A from 90, B from 80, C from 70, D from 60, and F below that.
+
+## Avoiding false alarms
+
+- A crash test must fail **twice in a row**.
+- A browser difference must show up twice in that browser, and never between two visits with Chrome.
+- If Edge and Firefox both disagree with Chrome in the same way, it is treated as timing. Edge uses Chrome's engine.
+- A server that is slow, or that refuses programs, is not reported as a broken link.
+- Anything still uncertain is labelled *check by hand*.
+
+## Command line
+
+```
+crashtest scan example.com
+crashtest scan example.com --pages 10
+crashtest scan demo:buggy
+```
+
+| Option | Meaning |
+|---|---|
+| `--pages 5` | How many pages to test. The default is 3 |
+| `--quick` | Skip the crash tests and the speed lab |
+| `--no-stress`, `--no-speed` | Skip just one of them |
+| `--fail-on serious` | Exit with code 1 if a confirmed problem is this bad or worse |
+| `--new-only` | With `--fail-on`, ignore problems the previous run already had |
+| `--sarif FILE` | Save results for GitHub code scanning |
+| `--junit FILE` | Save results for other CI systems |
+
+Exit codes: `0` nothing at that level, `1` something was found, `2` the site could not be tested.
 
 ## In CI
 
+Test a preview of your site on every change:
+
 ```yaml
-- uses: pranavshantagiri/crashtest@v2
+- uses: pranavshantagiri/crashtest@main
   with:
     url: https://staging.example.com
+    pages: 5
     fail-on: serious
 ```
 
-Or anywhere else:
+The report is attached to the workflow run.
 
-```
-crashtest scan https://example.com --pages 5 --fail-on serious --new-only --sarif out.sarif --junit out.xml
-```
+## Under the hood
 
-Exit codes: `0` fine, `1` something at that level was found, `2` the site could not be tested.
+| File | Job |
+|---|---|
+| `crashtest/run.py` | Runs the steps in order, compares with the last run, saves the results |
+| `crashtest/engine.py` | Starts the browsers and makes one visit |
+| `crashtest/devices.py` | Describes the visitors |
+| `crashtest/js/probe.js` | Runs inside the page and measures it without changing it |
+| `crashtest/crawl.py`, `links.py` | Choose pages and check links |
+| `crashtest/stress.py` | The crash tests |
+| `crashtest/speed.py` | The speed lab |
+| `crashtest/rules.py` | Turns measurements into findings and scores |
+| `crashtest/evidence.py` | Cuts out and outlines the pictures |
+| `crashtest/report.py`, `export.py` | Write the report and the CI files |
+| `crashtest/server.py`, `web/` | The app |
+| `crashtest/demo_site/` | The demo shop. Its planted bugs are explained in `bug.js` |
 
-## How the score works
+Built with [Playwright](https://playwright.dev), which drives every browser, axe-core (MPL 2.0) and Pillow. The app itself is plain HTML, CSS and JavaScript with nothing to build.
 
-Seven areas are weighted: works 25, every device 20, accessible 20, fast 15, survives failure 10, easy to find 5, safe 5. An area starts at 100 and drops with each finding, less so if the finding is uncertain or on few pages. Speed uses Lighthouse's published scoring curves without its Speed Index, so the number is close to Lighthouse's but not the same. A confirmed critical problem caps the total at 59, and two serious visible ones cap it at 74.
+**Tests:** `pip install -e ".[dev]"`, then `pytest`. They use a small site full of known faults, where nearly every fault has a healthy twin, so false alarms fail the tests too.
 
 ## What it can't tell you
 
-- Phones are simulated. Safari's engine is not Safari on a real iPhone.
-- Automatic accessibility checks find only part of the problems.
+- Phones and tablets are simulated. Safari's engine is not Safari on a real iPhone.
+- Automatic checks find only part of all accessibility problems. Have a person test too.
 - It doesn't log in, submit forms or pay.
-- Sites that turn automated browsers away are reported as such. CrashTest identifies itself honestly and doesn't try to get around them.
+- Some sites turn automated browsers away. CrashTest reports that instead of a grade, and doesn't try to get around it.
+- Speed depends on your computer. Plug in a laptop and close heavy programs first.
 
-## Privacy
+## Privacy and safety
 
-The app listens on your computer only. Reports stay in the `runs` folder and nothing is uploaded. Set `CRASHTEST_RUNS` to keep them elsewhere.
-
-## Tests
-
-`pip install -e ".[dev]"`, then `pytest`. The tests run against a small site of planted faults, each with a healthy twin to catch false alarms.
+- The app answers only your own computer, and other websites can't control it.
+- Reports stay in the `runs` folder, or in `CrashTest` in your home folder once installed. Set `CRASHTEST_RUNS` to choose another place.
+- Reports contain pictures of the pages you tested, so look before you share one.
+- Test sites you own or have permission to test. A run makes a few dozen page visits.
 
 ## Where it came from
 
-CrashTest began as a live demo for a talk explaining Selenium. That version is on the [`main` branch history](https://github.com/pranavshantagiri/crashtest/commit/150e15a). Version 2 is a rewrite on [Playwright](https://playwright.dev), with accessibility checks by [axe-core](https://github.com/dequelabs/axe-core) (MPL 2.0).
+CrashTest began as a live demo for a presentation explaining Selenium: what it is, what it does and how to use it. That version is kept on the [`selenium-demo` branch](https://github.com/pranavshantagiri/crashtest/tree/selenium-demo). Version 2 is a complete rewrite.

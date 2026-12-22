@@ -7,12 +7,27 @@
    5. Mobile overflow  - a promo banner with a fixed 980px width
    6. Accessibility    - image without alt text, unlabeled input, low-contrast text, tiny text
    7. Edge-only bug    - a style that only breaks the layout in Microsoft Edge
+   8. Single point of failure - the page stays hidden until another domain's script arrives
+   9. Keyboard focus   - the focus outline is switched off
 */
 (function () {
   if (!/[?&]bug=1/.test(location.search)) return;
 
   var end = Date.now() + 3000;               // 1. block the page for 3 s
   while (Date.now() < end) { /* busy */ }
+
+  // 8. "Anti-flicker" snippets of testing tools really do this. Here 127.0.0.1 plays the outside company.
+  var hide = document.createElement('style');
+  hide.textContent = 'main, footer { display: none }';
+  document.head.appendChild(hide);
+  var vendor = document.createElement('script');
+  vendor.src = '//' + (location.hostname === 'localhost' ? '127.0.0.1' : 'localhost') + ':' + location.port + '/demo/vendor.js';
+  vendor.onload = function () { hide.remove(); };   // and no onerror: if it never comes, neither does the page
+  document.head.appendChild(vendor);
+
+  var focus = document.createElement('style');       // 9. nobody can see where the keyboard is
+  focus.textContent = '*:focus, *:focus-visible { outline: none !important; box-shadow: none !important }';
+  document.head.appendChild(focus);
 
   document.addEventListener('DOMContentLoaded', function () {
     var hero = document.getElementById('hero-img');

@@ -35,7 +35,7 @@ figure{margin:0;min-width:0}figure img{display:block;max-width:100%;max-height:4
 figcaption{font-size:14px;color:var(--soft);margin-top:6px}code{font:13px/1.45 Consolas,ui-monospace,monospace}pre{margin:6px 0 0;white-space:pre-wrap}
 .tag{font:600 13px var(--head);background:var(--mark);color:#14171a;border-radius:4px;padding:1px 7px;margin-left:8px;white-space:nowrap}
 /* stress, visitors */
-.tests{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px;margin-top:14px}.test{padding:16px 18px}.test img{width:100%;aspect-ratio:4/3;object-fit:cover;object-position:top;border:1px solid var(--line);border-radius:4px;margin-top:10px;background:#fff}
+.tests{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px;margin-top:14px}.test{padding:16px 18px}.test img{width:100%;aspect-ratio:4/3;object-fit:cover;object-position:top left;border:1px solid var(--line);border-radius:4px;margin-top:10px;background:#fff}
 .test.skipped{background:none;border-style:dashed}
 .strip{display:flex;gap:16px;overflow-x:auto;padding:14px 0;align-items:flex-start}.strip figure{flex:none}.strip img{height:260px;max-width:none;width:auto}
 table{width:100%;border-collapse:collapse;margin-top:12px;font-variant-numeric:tabular-nums}th{font:600 14px var(--head);color:var(--soft)}th,td{text-align:left;padding:10px 14px 10px 0;border-bottom:1px solid var(--line)}.scroll{overflow-x:auto}
