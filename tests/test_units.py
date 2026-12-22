@@ -3,7 +3,7 @@ import json
 
 import pytest
 
-from crashtest import crawl, rules, safety, server, speed
+from crashtest import crawl, film, rules, safety, server, speed
 from crashtest.engine import site
 from crashtest.run import compare
 
@@ -49,6 +49,30 @@ def test_scores():
     assert "speed" not in one["scores"] and "resilience" not in rules.grade([], 1, [], False)["scores"]
 
 
+def test_each_problem_knows_what_fixing_it_is_worth():
+    fs = [{**finding("a", "critical"), "rule": "http-error"}, {**finding("b", "minor", "find"), "rule": "no-preview"}, {**finding("c", cat="speed"), "rule": "slow"}]
+    rules.worth(fs, 1, [], False)
+    assert fs[0]["gain"] > fs[1]["gain"] > 0 and fs[2]["gain"] is None and fs[1]["quick"] and not fs[0]["quick"]
+    assert rules.grade(fs, 1, [], False)["capped"] and sum(rules.grade([], 1, [], True)["weights"].values()) == pytest.approx(100, abs=.5)
+
+
+def test_film_covers_the_load_and_shows_what_was_on_screen():
+    assert film.moments(3.7) == [.5, 1, 1.5, 2, 2.5, 3, 3.5, 4] and film.moments(.5)[-1] == .5
+    assert film.pick([(.4, b"a"), (1.2, b"b")], [.3, .5, 1, 1.5]) == [None, b"a", b"a", b"b"]
+
+
+def test_downloads_are_added_up_by_kind_and_company():
+    req = lambda u, k, n: {"url": u, "kind": k, "bytes": n, "start": 0, "end": 1, "status": 200}
+    s = film.summary([req("https://a.com/", "page", 10), req("https://cdn.a.com/x.js", "script", 500), req("https://www.google-analytics.com/g.js", "script", 70)], "https://a.com/")
+    assert s["kinds"][0] == {"kind": "script", "count": 2, "bytes": 570} and s["total"] == 3
+    assert s["others"] == [{"site": "google-analytics.com", "what": "Visitor statistics", "count": 1, "bytes": 70}]
+
+
+def test_protection_list_accepts_the_modern_framing_rule():
+    on = {p["name"]: p["on"] for p in rules.protection("https://a.com/", {"content-security-policy": "frame-ancestors 'none'"})}
+    assert on["Encrypted connection"] and on["Can't be hidden inside another site"] and not on["Always uses encryption"]
+
+
 def test_untested_pages_are_not_called_fixed():
     old = {"id": "o", "when": "", "overall": 1, "grade": "F", "scores": {}, "findings": [finding("gone", pages=["/a"]), finding("unseen", pages=["/b"])], "pages": [{"path": "/a"}, {"path": "/b"}]}
     new = {"findings": [finding("n", pages=["/a"])], "pages": [{"path": "/a"}]}
@@ -90,4 +114,20 @@ def test_app_reports_itself_and_quits():
     req = urllib.request.Request(f"http://localhost:{port}/api/quit", b"{}", {"Content-Type": "application/json"})
     urllib.request.urlopen(req, timeout=5).read()
     assert app.quit.wait(2)
+    httpd.shutdown()
+
+
+def test_app_keeps_connections_open():
+    import http.client
+    httpd, _ = server.serve(0)
+    c = http.client.HTTPConnection("localhost", httpd.server_address[1], timeout=5)
+    for _ in range(3):  # one connection for everything
+        c.request("GET", "/")
+        r = c.getresponse()
+        assert r.version == 11 and not r.will_close and b"Crash it" in r.read()
+    c.request("POST", "/api/run", b"nonsense", {"Content-Type": "application/json"})
+    r = c.getresponse()
+    assert r.status == 400 and r.read()
+    c.request("GET", "/api/about")  # the refused body was read, so the connection still works
+    assert c.getresponse().status == 200
     httpd.shutdown()

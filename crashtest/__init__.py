@@ -2,7 +2,7 @@
 import os
 from pathlib import Path
 
-__version__ = "2.1.0"
+__version__ = "2.2.0"
 HERE = Path(__file__).resolve().parent
 JS_DIR, WEB_DIR, DEMO_DIR = HERE / "js", HERE / "web", HERE / "demo_site"
 # Next to the code in a checkout; in the home folder once installed.

@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CrashTest: break your website before your visitors do</title>
+<meta name="description" content="A free app for Windows and Mac that opens your website in real browsers, breaks things on purpose, and shows what to fix, with proof.">
+<link rel="canonical" href="https://pranavshantagiri.github.io/crashtest/"><link rel="icon" href="logo.svg">
+<meta property="og:title" content="CrashTest: break your website before your visitors do"><meta property="og:description" content="Real browsers, broken on purpose. One report with proof and fixes. Free for Windows and Mac.">
+<meta property="og:image" content="https://pranavshantagiri.github.io/crashtest/banner-light.png"><meta property="og:url" content="https://pranavshantagiri.github.io/crashtest/"><meta name="twitter:card" content="summary_large_image">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'"><meta name="referrer" content="strict-origin-when-cross-origin">
+<style>
+:root{--bg:#eef0f1;--panel:#fff;--ink:#14171a;--soft:#555d66;--line:#d3d8dc;--mark:#ffd21a;--good:#1b7a45;--bad:#c22f22;--head:Bahnschrift,"DIN Alternate","Roboto Condensed","Segoe UI",sans-serif;color-scheme:light}
+@media(prefers-color-scheme:dark){:root{--bg:#121416;--panel:#1b1f22;--ink:#eceff1;--soft:#a5afb7;--line:#333a40;--good:#5cc98a;--bad:#ff8478;color-scheme:dark}}
+*{box-sizing:border-box}html{scroll-padding-top:16px}body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.55 "Segoe UI",system-ui,-apple-system,Roboto,sans-serif}
+h1,h2,h3,b.h,.btn,.pick button,.verdict,summary{font-family:var(--head);font-weight:600;line-height:1.12}h1,h2,h3,p{margin:0}a{color:inherit;text-underline-offset:4px}img{max-width:100%;height:auto;display:block}
+:focus-visible{outline:3px solid #2f7de1;outline-offset:3px}
+.bar{max-width:1360px;margin:auto;padding:22px 28px;display:flex;align-items:center;gap:28px}.bar .name{display:flex;gap:12px;align-items:center;font:600 22px var(--head);margin-right:auto;text-decoration:none}svg{width:28px;fill:currentColor}svg .y{fill:var(--mark)}
+.page{max-width:1360px;margin:auto;padding:0 28px;display:grid;grid-template-columns:minmax(0,1fr) 236px;gap:64px}
+.hero{padding:64px 0 0}.hero h1{font-size:clamp(44px,7.4vw,104px);max-width:11ch;letter-spacing:-.01em}.hero p{font-size:21px;max-width:56ch;margin-top:26px}
+.get{display:flex;flex-wrap:wrap;gap:12px;margin:32px 0 12px}.btn{display:inline-block;padding:16px 26px;border-radius:7px;font-size:20px;text-decoration:none;background:var(--panel);color:var(--ink);border:1px solid var(--line);cursor:pointer}.btn.main{background:var(--mark);border-color:var(--mark);color:#14171a}.btn:hover{border-color:var(--ink)}
+main .hero .small{font-size:16px;margin-top:0}.soft{color:var(--soft)}.small{font-size:16px}
+main>section{margin-top:128px}h2{font-size:clamp(32px,4vw,52px);max-width:18ch}h2+p{margin-top:16px;max-width:62ch}
+.pick{display:flex;flex-wrap:wrap;gap:8px;margin:32px 0 0}.pick button{font-size:17px;padding:11px 16px;border-radius:7px 7px 0 0;border:0;background:none;color:var(--soft);cursor:pointer;border-bottom:6px solid var(--line)}.pick button:hover{color:var(--ink)}.pick button[aria-pressed=true]{color:var(--ink);border-color:var(--mark)}
+.stage{margin-top:8px;display:grid;grid-template-columns:minmax(0,1.7fr) minmax(220px,1fr);gap:32px;align-items:center}.stage .shot{aspect-ratio:4/3;overflow:hidden;background:#fff;border-radius:4px;border:1px solid var(--line)}.stage img{width:100%}.verdict{font-size:34px}.verdict.bad{color:var(--bad)}.verdict.good{color:var(--good)}.stage p{margin-top:10px}
+figure{margin:36px 0 0}figure img{border-radius:8px;width:100%}figcaption{margin-top:12px;color:var(--soft);font-size:16px;max-width:64ch}
+.list{list-style:none;padding:0;margin:36px 0 0;columns:2;column-gap:48px}.list li{break-inside:avoid;padding:14px 0;border-top:1px solid var(--line)}.list b{font-family:var(--head);display:block}
+pre{margin:10px 0 0;background:var(--panel);border:1px solid var(--line);border-radius:7px;padding:14px 16px;font:15px/1.5 Consolas,ui-monospace,monospace;white-space:pre-wrap;overflow-wrap:anywhere}.cmd{margin-top:28px}.cmd b{font-family:var(--head)}.cmd button{float:right;font-size:15px;padding:5px 12px}
+details{border-top:1px solid var(--line);padding:16px 0}details:last-child{border-bottom:1px solid var(--line)}summary{cursor:pointer;font-size:21px}details p{margin-top:10px;max-width:66ch}
+aside{padding-top:64px}aside .in{position:sticky;top:24px;display:grid;gap:18px}aside p.why{font-size:14px;color:var(--soft)}
+.ad{display:block;text-decoration:none;padding:20px 18px;border-radius:6px;position:relative}.ad b{font:600 25px/1.08 var(--head);display:block}.ad span{display:block;margin-top:10px;font-size:16px;line-height:1.4}.ad u{display:inline-block;margin-top:14px;font:600 16px var(--head);text-underline-offset:4px}
+.ad.a{background:var(--mark);color:#14171a}.ad.b{background:#fff;color:#14171a;border:3px dashed #c22f22;border-radius:0;text-align:center}.ad.c{background:#14171a;color:#fff;border-bottom:14px solid;border-image:repeating-linear-gradient(115deg,#ffd21a 0 16px,#14171a 16px 32px) 14;border-radius:0}
+footer{max-width:1360px;margin:128px auto 0;padding:28px;border-top:1px solid var(--line);display:flex;flex-wrap:wrap;gap:10px 28px;font-size:16px}
+@media(max-width:1080px){.page{display:block}aside{padding-top:96px}aside .in{position:static;grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}aside p.why{grid-column:1/-1}}
+@media(prefers-color-scheme:dark){.ad.c{background:#2a3035}}
+@media(max-width:720px){.bar a{white-space:nowrap}.bar{padding:18px 20px;font-size:16px}.page{padding:0 20px}.stage{grid-template-columns:1fr}.list{columns:1}.hero{padding-top:32px}main>section{margin-top:88px}.bar{gap:18px}}
+@media(prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
+</style></head>
+<body><header class="bar"><a class="name" href="#top"><svg viewBox="0 0 100 100" aria-hidden="true"><path d="M48 48V0A48 48 0 0 0 0 48z"/><path class="y" d="M52 52v48a48 48 0 0 0 48-48z"/></svg>CrashTest</a><a href="sample.html">Sample report</a><a href="https://github.com/pranavshantagiri/crashtest">GitHub</a></header>
+<div class="page"><main id="top">
+<div class="hero"><h1>Break your website before your visitors do.</h1>
+<p>CrashTest opens your site in real browsers, breaks things on purpose, and shows you what to fix, with proof.</p>
+<div class="get"><a class="btn main" id="win" href="https://github.com/pranavshantagiri/crashtest/releases/latest/download/CrashTest-Windows-Setup.exe">Download for Windows</a><a class="btn" id="mac" href="https://github.com/pranavshantagiri/crashtest/releases/latest/download/CrashTest-Mac.zip">Download for Mac</a></div>
+<p class="soft small">Free and open source, with no account. It runs on your own computer, and your reports stay there.</p></div>
+
+<section id="crash"><h2>Go on, break something</h2><p>This is a small demo shop with planted bugs. Pick a disaster. The pictures and results come from a real CrashTest run.</p>
+<div class="pick" id="pick"></div><div class="stage"><div class="shot"><img id="shot" src="img/normal.webp" width="640" height="480" alt=""></div><div aria-live="polite"><div class="verdict" id="verdict"></div><p id="what"></p></div></div></section>
+
+<section id="how"><h2>How it works</h2><p>Type an address and press Crash it. A run takes two or three minutes, and you can watch it happen.</p>
+<figure><picture><source media="(prefers-color-scheme:dark)" srcset="how-dark.webp"><img src="how-light.webp" width="1920" height="600" loading="lazy" alt="Four steps. Visit: real browsers open your site as different visitors. Break: one thing is broken on purpose at a time. Film: a slow phone loads the page second by second. Report: a score, proof for every problem, and how to fix it."></picture></figure>
+<figure><img src="live.webp" width="1920" height="1200" loading="lazy" alt="CrashTest during a run: five browsers show the demo shop, under a bar with the stages Visit, Explore, Confirm, Crash tests and Speed lab"><figcaption>Chrome, Edge, Firefox, a phone and a tablet at work. The shop looks different in Edge, and CrashTest notices.</figcaption></figure></section>
+
+<section id="film"><h2>See what a slow phone sees</h2><p>Speed scores are easy to ignore. Four seconds of nothing is not.</p>
+<figure><img src="speed.webp" width="1470" height="1194" loading="lazy" alt="A film strip of the demo shop on a mid-range phone: empty for four seconds, then the page appears. Below it, each time is measured against the limits for good and poor."></figure></section>
+
+<section id="report"><h2>One report, with proof</h2><p>Every problem comes with a picture, who it hurts, how to fix it, and roughly how many points the fix is worth. <a href="sample.html">Open the full sample report</a>.</p>
+<figure><a href="sample.html"><img src="verdict.webp" width="1920" height="1200" loading="lazy" alt="The top of a report: 74 out of 100, and where the points were lost"></a></figure>
+<ul class="list"><li><b>What to fix</b>Worst first, with a list you can copy for a developer.</li><li><b>Crash tests</b>How much of the page survives each failure.</li><li><b>Downloads</b>The biggest files, and everything else in order.</li><li><b>Other companies</b>Who else is contacted, and which cookies are set.</li><li><b>Accessibility</b>WCAG rules, keyboard use and zoom.</li><li><b>Search and sharing</b>How your page looks in results and chats.</li></ul></section>
+
+<section id="truth"><h2>Does your site tell the truth?</h2><p>Someone presses Place order and the connection drops. Does your page admit it, or say “Order placed!”? Do a task once, and CrashTest repeats it under five failures and compares what the page says with what really happened. Only your own first time reaches the server.</p>
+<figure><img src="truth.webp" width="1920" height="1770" loading="lazy" alt="The truth test on the demo shop: one honest answer out of five"></figure></section>
+
+<section id="install"><h2>Install it</h2><p>Use a download button above, or paste one line. It downloads the app, checks the file, installs it and opens it.</p>
+<div class="cmd"><b>Windows, in PowerShell</b><button class="btn" type="button">Copy</button><pre>irm https://raw.githubusercontent.com/pranavshantagiri/crashtest/main/install.ps1 | iex</pre></div>
+<div class="cmd"><b>Mac, in Terminal</b><button class="btn" type="button">Copy</button><pre>curl -fsSL https://raw.githubusercontent.com/pranavshantagiri/crashtest/main/install.sh | sh</pre></div>
+<div style="margin-top:40px"><details><summary>Why does my computer warn me about the download?</summary><p>The app isn't signed with a paid certificate, so Windows and macOS don't recognise the publisher. On Windows, choose More info, then Run anyway. On a Mac, open it once, then go to System Settings, Privacy &amp; Security and choose Open Anyway. All the code is public.</p></details>
+<details><summary>What do I need?</summary><p>Windows 10 or 11, or a Mac with Apple silicon (M1 or newer). On Windows, the built-in Edge is enough. On a Mac, install Chrome. Linux works <a href="https://github.com/pranavshantagiri/crashtest#linux-or-a-terminal">from a terminal</a>.</p></details>
+<details><summary>Can I test any website?</summary><p>Test sites you own or have permission to test. A run makes a few dozen page visits. Everything is broken inside CrashTest's own browser, so the website itself is not attacked or changed.</p></details>
+<details><summary>What can't it tell me?</summary><p>Phones are simulated, and automatic checks find only part of all accessibility problems. Have a person test too. It doesn't log in, submit forms or pay, except in a truth test you do yourself.</p></details></div></section>
+</main>
+<aside aria-label="Joke adverts"><div class="in"><p class="why">Joke ads. Nobody paid for these, and they track nothing.</p>
+<a class="ad a" href="#crash"><b>Lonely broken links in your area</b><span>They want to meet your visitors tonight.</span><u>Meet them first</u></a>
+<a class="ad b" href="#film"><b>Congratulations! You are visitor 1,000,000</b><span>Your prize: four seconds of empty screen.</span><u>Claim it</u></a>
+<a class="ad c" href="sample.html"><b>One button. This shop hates it.</b><span>See the bugs it was hiding from its customers.</span><u>Read the report</u></a></div></aside></div>
+<footer><span>MIT licence</span><a href="https://github.com/pranavshantagiri/crashtest">Code</a><a href="https://github.com/pranavshantagiri/crashtest/releases">Releases</a><a href="https://github.com/pranavshantagiri/crashtest/issues">Report a problem</a></footer>
+<script>
+const $ = id => document.getElementById(id);
+const tests = [['No disaster', 'normal', '', 'Looks fine', 'A normal visit in Chrome. Even here, the main picture is missing.'],
+  ['Another server goes down', 'domain', 'bad', 'Broke', "One other server the shop relies on stops answering, and 95% of the page's text disappears."],
+  ['Visitor uses Edge', 'edge', 'bad', 'Broke', 'The layout falls apart, in this browser only.'],
+  ['No mouse', 'keyboard', 'bad', 'Broke', '14 of the first 15 keyboard stops give no visible sign of where you are.'],
+  ['No JavaScript', 'noscript', 'good', 'Survived', 'The text is readable even if JavaScript never runs.'],
+  ['Longer language', 'longer', 'good', 'Survived', 'The layout copes with text about 40% longer, as in German or Tamil.']];
+const show = i => { const [name, pic, tone, word, text] = tests[i]; [...$('pick').children].forEach((b, n) => b.setAttribute('aria-pressed', n === i));
+  $('shot').src = `img/${pic}.webp`; $('shot').alt = `The demo shop: ${name.toLowerCase()}`; $('verdict').className = 'verdict ' + tone; $('verdict').textContent = word; $('what').textContent = text; };
+tests.forEach(([name], i) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = name; b.onclick = () => show(i); $('pick').append(b); });
+show(0);
+if (/Mac/.test(navigator.userAgent)) { $('mac').classList.add('main'); $('win').classList.remove('main'); $('win').before($('mac')); }
+document.querySelectorAll('.cmd button').forEach(b => b.onclick = async () => { const p = b.nextElementSibling; try { await navigator.clipboard.writeText(p.textContent); b.textContent = 'Copied'; } catch (e) { getSelection().selectAllChildren(p); b.textContent = 'Selected'; } setTimeout(() => b.textContent = 'Copy', 1800); });
+</script></body></html>

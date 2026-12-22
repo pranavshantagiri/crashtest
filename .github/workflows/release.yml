@@ -23,7 +23,11 @@ jobs:
       - name: Install it and use it
         shell: pwsh
         run: |
-          Start-Process dist\CrashTest-Windows-Setup.exe "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART" -Wait
+          Start-Process dist\CrashTest-Windows-Setup.exe   # as a person would: it must install and open with nothing to click
+          for ($i = 0; $i -lt 60; $i++) { try { $a = Invoke-RestMethod http://localhost:8787/api/about; break } catch { Start-Sleep 2 } }
+          if (-not $a) { Get-Process | Where-Object MainWindowTitle | Select-Object Name, MainWindowTitle; exit 1 }
+          Invoke-RestMethod http://localhost:8787/api/quit -Method Post -ContentType application/json -Body '{}'
+          Start-Sleep 5
           python packaging\try_app.py "$env:LOCALAPPDATA\Programs\CrashTest\CrashTest.exe"
       - uses: actions/upload-artifact@v4
         with: { name: windows, path: dist/CrashTest-Windows-Setup.exe, if-no-files-found: error }

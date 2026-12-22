@@ -114,7 +114,10 @@ class Run:
                          "errors": len(v["errors"]), "shot": img and album.save(img.crop((0, 0, img.width, min(img.height, int(img.width * (2 if v["width"] < 500 else .75))))),
                                                                                 f"p{number}-{v['device']}", 720)})
         self._merge(fs, page, shots, album)
-        return {"url": url, "path": rules.path(url), "title": base["probe"]["title"] if base else "", "visits": seen}
+        p = base["probe"] if base else None
+        about = {k: p[k] for k in ("description", "share", "headings", "words", "images", "elements", "height", "lang")} | {
+            "links": len(p["links"]), "indexed": "noindex" not in p["robots"].lower()} if p else None
+        return {"url": url, "path": rules.path(url), "title": p["title"] if p else "", "visits": seen, "about": about}
 
     @staticmethod
     def _merge(fs, part, shots, album):
@@ -190,13 +193,20 @@ class Run:
                 other = b._open.pop(name, None)
                 if other:
                     await other.close()
-            lab = await speed.measure(b, self.url, self.step)
+            lab = await speed.measure(b, self.url, self.step, album)
             rules.speed_findings(fs, self.url, lab)
 
         for f in fs._all.values():  # findings that never got a picture
             for i in f["items"]:
                 i.pop("rect", None)
-        self._finish(pages, fs.list(), stressed, lab, checked, b, len(pages))
+        for r in stressed:
+            seen, whole = r.pop("chars", None), base["probe"]["chars"]
+            if r["id"] in ("third_parties", "api_down", "no_script") and seen is not None and whole:
+                r["left"] = min(100, round(100 * seen / whole))
+        self._finish(pages, fs.list(), stressed, lab, checked, b, len(pages), {
+            "protection": None if urlsplit(base["probe"]["url"]).hostname in ("localhost", "127.0.0.1") else rules.protection(base["probe"]["url"], base["headers"]),
+            "domains": len({site(u) for u, _ in base["requests"]} - {site(base["probe"]["url"]), ""}),
+            "rules_passed": max((v.get("axe_passed", 0) for v in good), default=0)})
 
     def _stop(self, visits, album):
         blocked = any(v["state"] == "blocked" for v in visits)
@@ -212,10 +222,12 @@ class Run:
         return {"version": 2, "id": self.id, "url": self.url, "when": datetime.now().astimezone().isoformat(timespec="seconds"),
                 "seconds": round(time.time() - self.started, 1), "options": asdict(self.options)}
 
-    def _finish(self, pages, findings, stressed, lab, checked, b, count):
+    def _finish(self, pages, findings, stressed, lab, checked, b, count, extra):
+        rules.worth(findings, count, lab, bool(stressed))
         result = self._base() | {"outcome": "graded", **rules.grade(findings, count, lab, bool(stressed)), "findings": findings, "pages": pages,
                                  "stress": stressed, "speed": lab, "links": {k: checked[k] for k in ("found", "checked", "unverified")},
-                                 "missing": sorted(b.missing), "stand_in": b.stand_in, "compare": None}
+                                 "missing": sorted(b.missing), "stand_in": b.stand_in, "compare": None, **extra}
+        result["trend"] = trend(result, self.folder.parent) + [{"when": result["when"], "overall": result["overall"]}]
         result["compare"] = compare(previous(result, self.folder.parent), result)
         self.result = result
         self.save()
@@ -237,13 +249,29 @@ def read(folder: Path) -> dict | None:
         return None
 
 
+def same_settings(r: dict | None, result: dict) -> bool:
+    return bool(r) and not r.get("kind") and r["url"] == result["url"] and r["outcome"] == "graded" and r["options"] == json.loads(json.dumps(result["options"]))
+
+
+def trend(result: dict, root: Path, limit: int = 11) -> list[dict]:
+    """Earlier scores of the same address with the same settings, oldest first."""
+    out = []
+    for folder in sorted((p for p in root.glob("*") if p.name < result["id"] and p.name.endswith(result["id"][16:])), reverse=True):
+        r = read(folder)
+        if same_settings(r, result):
+            out.append({"when": r["when"], "overall": r["overall"]})
+            if len(out) == limit:
+                break
+    return out[::-1]
+
+
 def previous(result: dict, root: Path) -> dict | None:
     """The latest earlier run of the same address with the same settings."""
     for folder in sorted((p for p in root.glob("*") if p.name < result["id"]), reverse=True):
         if not folder.name.endswith(result["id"][16:]):
             continue
         r = read(folder)
-        if r and not r.get("kind") and r["url"] == result["url"] and r["outcome"] == "graded" and r["options"] == json.loads(json.dumps(result["options"])):
+        if same_settings(r, result):
             return r
     return None
 

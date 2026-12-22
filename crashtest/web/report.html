@@ -4,7 +4,8 @@
 <meta name="referrer" content="no-referrer">
 <title>CrashTest: {{title}}</title>
 <style>/*{{css}}*/</style></head>
-<body><header class="bar"><span class="logo" aria-hidden="true"></span><b>CrashTest</b><span class="gap"></span><button id="copy">Copy fix list</button></header>
-<main id="app"></main>
+<body class="report"><header class="bar"><span class="brand"><svg class="logo" viewBox="0 0 100 100" aria-hidden="true"><path d="M48 48V0A48 48 0 0 0 0 48z"/><path class="y" d="M52 52v48a48 48 0 0 0 48-48z"/></svg><b>CrashTest</b></span><span class="gap"></span><button id="copy">Copy fix list</button></header>
+<div class="layout"><nav id="nav" aria-label="Parts of this report"></nav><main id="app"></main></div>
+<dialog id="big"><form method="dialog"><button>Close</button></form><img alt=""></dialog>
 <script type="application/json" id="data">{{data}}</script>
 <script>/*{{code}}*/</script></body></html>

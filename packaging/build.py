@@ -12,9 +12,9 @@ ROOT = HERE.parent
 def icon() -> Path:
     img = Image.new("RGBA", (1024, 1024))
     d = ImageDraw.Draw(img)
-    d.ellipse((16, 16, 1007, 1007), fill="#14171A")
-    for start in (180, 0):
-        d.pieslice((72, 72, 951, 951), start, start + 90, fill="#FFD21A")
+    d.rounded_rectangle((40, 40, 983, 983), 220, fill="#FFD21A")
+    for start, shift in ((180, -14), (0, 14)):  # the crash-test marker: two opposite quarters
+        d.pieslice((192 + shift, 192 + shift, 831 + shift, 831 + shift), start, start + 90, fill="#14171A")
     path = HERE / ("icon.icns" if sys.platform == "darwin" else "icon.ico")
     img.save(path, **({} if sys.platform == "darwin" else {"sizes": [(s, s) for s in (16, 32, 48, 64, 128, 256)]}))
     return path

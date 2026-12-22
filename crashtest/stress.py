@@ -190,11 +190,11 @@ class Stress:
     def _pass(v, text, **more):
         if v["state"] != "ok":
             return {"state": "skipped", "text": "The page could not be opened for this test."}
-        return {"state": "passed", "text": text, "shot": v["shot"], **more}
+        return {"state": "passed", "text": text, "shot": v["shot"], "chars": v["probe"]["chars"] if v["probe"] else None, **more}
 
     @staticmethod
     def _fail(v, text, **more):
-        return {"state": "failed", "text": text, "shot": v["shot"], **more}
+        return {"state": "failed", "text": text, "shot": v["shot"], "chars": v["probe"]["chars"] if v["probe"] else None, **more}
 
 
 def _probe():

@@ -319,10 +319,39 @@ def grade(findings: list[dict], pages: int, lab: list[dict], stressed: bool) -> 
                 lost += SEVERITY[f["severity"]] * (1 if f["sure"] else .5) * (.5 + .5 * share)
         scores[c] = round(100 * math.exp(-lost / 100))  # each further problem costs a little less
     total = sum(CATEGORIES[c][1] for c in scores)
-    overall = round(sum(scores[c] * CATEGORIES[c][1] for c in scores) / total)
+    exact = sum(scores[c] * CATEGORIES[c][1] for c in scores) / total
+    overall = round(exact)
     if any(f["severity"] == "critical" and f["sure"] for f in findings):
         overall = min(overall, 59)
     elif sum(f["severity"] == "serious" and f["sure"] and f["category"] in ("works", "devices") for f in findings) >= 2:
         overall = min(overall, 74)  # a good average must not hide a site that is visibly broken
     letter = next((g for cut, g in ((95, "A+"), (90, "A"), (80, "B"), (70, "C"), (60, "D")) if overall >= cut), "F")
-    return {"scores": scores, "overall": overall, "grade": letter}
+    return {"scores": scores, "overall": overall, "grade": letter, "weights": {c: round(100 * CATEGORIES[c][1] / total, 1) for c in scores}, "capped": overall < round(exact)}
+
+
+QUICK = {"headers", "no-title", "no-description", "no-h1", "no-heading", "no-preview", "no-lang", "noindex", "broken-link", "broken-image", "axe-image-alt", "axe-html-has-lang", "axe-label", "axe-button-name",
+         "axe-link-name", "axe-meta-viewport", "axe-color-contrast", "axe-label-content-name-mismatch", "axe-aria-prohibited-attr", "axe-aria-allowed-attr"}
+
+
+def worth(findings: list[dict], pages: int, lab: list[dict], stressed: bool):
+    """How many points each problem costs: grade again as if it were gone. Speed is measured, so it can't be recalculated."""
+    now = grade(findings, pages, lab, stressed)
+    for f in findings:
+        f["quick"] = f["rule"] in QUICK
+        if f["category"] == "speed":
+            f["gain"] = None
+            continue
+        then = grade([g for g in findings if g is not f], pages, lab, stressed)
+        f["gain"] = round(sum((then["scores"][c] - now["scores"][c]) * now["weights"][c] / 100 for c in now["scores"]), 1)
+
+
+PROTECTION = (("strict-transport-security", "Always uses encryption", "Browsers refuse the unencrypted version from then on"), ("content-security-policy", "Limits which code may run", "Injected code is blocked"),
+              ("x-content-type-options", "Files are not mistaken for code", "Stops a harmless-looking file from running as a script"), ("x-frame-options", "Can't be hidden inside another site", "Stops tricks that make visitors click something unseen"),
+              ("referrer-policy", "Keeps page addresses private", "Other sites don't learn which page a visitor came from"), ("permissions-policy", "Switches off unused powers", "Camera, microphone and location stay off unless needed"))
+
+
+def protection(url: str, headers: dict) -> list[dict]:
+    """A checklist for the report. Only the first three count towards the score."""
+    framed = "frame-ancestors" in headers.get("content-security-policy", "")
+    return [{"name": "Encrypted connection", "why": "Nobody on the network can read or change the page", "on": url.startswith("https")}] + [
+        {"name": n, "why": w, "header": k, "on": k in headers or (k == "x-frame-options" and framed)} for k, n, w in PROTECTION]

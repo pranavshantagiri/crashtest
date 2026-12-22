@@ -3,6 +3,7 @@ async (only) => {
   const run = only ? { type: 'rule', values: only } : { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] };
   const r = await axe.run(document, { runOnly: run, resultTypes: ['violations'], iframes: false,
     rules: only ? {} : { 'target-size': { enabled: true } } });
+  window.__ctPassed = r.passes.length;
   return r.violations.map(v => ({
     id: v.id, impact: v.impact || 'minor', help: v.help, about: v.description, url: v.helpUrl, count: v.nodes.length,
     items: v.nodes.slice(0, 6).map(n => {

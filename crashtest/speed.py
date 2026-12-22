@@ -8,7 +8,7 @@ from urllib.parse import urlsplit
 
 from playwright.async_api import Error, TimeoutError as PwTimeout
 
-from . import js
+from . import film, js
 from .devices import LAPTOP, PHONE
 
 log = logging.getLogger("crashtest")
@@ -40,13 +40,29 @@ def score(result: dict) -> int:
     return round(100 * sum(s * w for s, w in parts) / sum(w for _, w in parts))
 
 
-async def measure(browsers, url: str, step=lambda t: None) -> list[dict]:
+def parts(result: dict) -> dict:
+    """Each measurement with its own 0 to 100 score and the limits for good and poor."""
+    return {k: {"score": round(100 * curve(result[k], a, b)) if result[k] is not None else 0, "good": a, "poor": b} for k, (a, b, _) in CURVES[result["id"]].items()}
+
+
+async def throttle(cdp, cond):
+    await cdp.send("Network.enable")
+    await cdp.send("Network.emulateNetworkConditions", {
+        "offline": False, "latency": cond["latency"],
+        "downloadThroughput": cond["down"] * 1024 / 8, "uploadThroughput": cond["up"] * 1024 / 8})
+    await cdp.send("Emulation.setCPUThrottlingRate", {"rate": cond["cpu"]})
+
+
+async def measure(browsers, url: str, step=lambda t: None, album=None) -> list[dict]:
     out = []
     for cond in CONDITIONS:
         try:
             r = await _condition(browsers, url, cond, step)
             if r:
-                out.append({**r, "score": score(r)})
+                out.append({**r, "score": score(r), "parts": parts(r), "film": None})
+                if album:
+                    step(f"{cond['label']}: filming one more load")
+                    out[-1]["film"] = await film.shoot(browsers, url, cond, album, r)
         except (Error, RuntimeError) as err:  # speed is one part: never lose the whole run over it
             log.info("Speed lab skipped (%s): %s", cond["id"], str(err)[:150])
     return out
@@ -82,11 +98,7 @@ async def _load(browsers, url, cond) -> dict:
     async with browsers.session(cond["device"]) as context:  # a new session has an empty cache
         page = await context.new_page()
         cdp = await context.new_cdp_session(page)
-        await cdp.send("Network.enable")
-        await cdp.send("Network.emulateNetworkConditions", {
-            "offline": False, "latency": cond["latency"],
-            "downloadThroughput": cond["down"] * 1024 / 8, "uploadThroughput": cond["up"] * 1024 / 8})
-        await cdp.send("Emulation.setCPUThrottlingRate", {"rate": cond["cpu"]})
+        await throttle(cdp, cond)
         finished = True
         try:
             await page.goto(url, wait_until="load", timeout=30000)

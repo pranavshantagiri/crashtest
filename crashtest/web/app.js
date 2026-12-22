@@ -46,6 +46,13 @@ function screen(s) {
   f.lastChild.textContent = `${s.label}: ${{ loading: 'opening', testing: 'testing', ok: 'done', blocked: 'turned away', failed: 'could not open' }[s.state]}`;
 }
 
+// The stages of a crash test, by the words the phase starts with. A truth test has none.
+const STAGES = [['Visiting', 'Visit'], ['Exploring', 'Explore'], ['Checking', 'Confirm'], ['Crash tests', 'Crash tests'], ['Speed lab', 'Speed lab']];
+function stages(s) {
+  const now = STAGES.findIndex(x => s.phase.startsWith(x[0])); $('stages').hidden = now < 0;
+  $('stages').replaceChildren(...STAGES.map(([, t], i) => { const li = h('li', { className: i < now ? 'past' : i === now ? 'now' : '' }, t); if (i === now) li.setAttribute('aria-current', 'step'); return li; }));
+}
+
 async function tick() {
   if (stopped) return;
   let s; try { s = await (await fetch('/api/live')).json(); } catch (e) { $('problem').textContent = 'CrashTest has stopped. Start it again from the terminal.'; $('start').hidden = false; $('live').hidden = true; return; }
@@ -54,8 +61,8 @@ async function tick() {
     watching = s.id; $('start').hidden = $('past').hidden = true; $('live').hidden = false;
     if ($('phase').textContent !== s.phase) $('phase').textContent = s.phase;
     $('where').textContent = s.recording ? 'Stop when you see the confirmation. Then close that window, or press the button here.' : `${s.url}, ${Math.round(s.elapsed)} seconds so far`;
-    $('finished').hidden = !s.recording;
-    s.screens.forEach(screen); $('log').replaceChildren(...s.log.slice(-3).map(t => h('div', {}, t)));
+    $('finished').hidden = !s.recording; stages(s);
+    s.screens.forEach(screen); $('log').replaceChildren(...s.log.slice(-6).reverse().map(t => h('div', {}, t)));
     return setTimeout(tick, 600);
   }
   if (watching && s.id === watching) {

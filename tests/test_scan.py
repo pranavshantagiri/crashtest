@@ -88,3 +88,19 @@ def test_iphone_visitor_really_runs(base, scan):
         assert phone["state"] == "ok" and phone["shot"], phone
     error = next(f for f in r["findings"] if f["rule"] == "js-error")
     assert any("Safari" in w for w in error["where"]), error["where"]
+
+
+def test_full_report_has_every_part_and_no_leftovers(base, scan):
+    r, folder = scan(base + "/evil", speed=True, stress=True)
+    assert [bool(s["film"]["strip"]) and s["film"]["total"] > 0 for s in r["speed"]] == [True, True]
+    with sync_playwright() as p:
+        b = p.chromium.launch(channel="chrome")
+        page = b.new_page(viewport={"width": 390, "height": 800})
+        problems = []
+        page.on("pageerror", lambda e: problems.append(str(e)))
+        page.goto((folder / "report.html").as_uri())
+        text = page.inner_text("main")
+        assert [page.locator("#" + i).count() for i in ("overview", "fixes", "crash", "speed", "weight", "others", "find", "pages", "limits")] == [1] * 9
+        assert not [w for w in ("undefined", "NaN", "[object", "\nfalse", "\nnull") if w in text]
+        assert page.evaluate("document.documentElement.scrollWidth") <= 390 and problems == []
+        b.close()

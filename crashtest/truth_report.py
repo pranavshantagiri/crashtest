@@ -51,7 +51,7 @@ def render(r: dict, folder: Path) -> str:
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'"><meta name="referrer" content="no-referrer">
 <title>Truth test: {e(r['url'])}</title><style>{css}</style></head>
-<body><header class="bar"><span class="logo" aria-hidden="true"></span><b>CrashTest</b><span class="gap"></span><button id="copy">Copy fix list</button></header>
+<body><header class="bar"><span class="brand"><svg class="logo" viewBox="0 0 100 100" aria-hidden="true"><path d="M48 48V0A48 48 0 0 0 0 48z"/><path class="y" d="M52 52v48a48 48 0 0 0 48-48z"/></svg><b>CrashTest</b></span><span class="gap"></span><button id="copy">Copy fix list</button></header>
 <main><section class="verdict"><div class="num score {tone}">{r['honest']}/{len(r['tests'])}<small>honest answers</small></div>
 <div><h1>{e(r['url'].split('://', 1)[-1].rstrip('/'))}</h1><p style="font-size:20px">{e(headline(r))}</p>
 <p class="soft small">Truth test, {datetime.fromisoformat(r['when']).strftime('%d %b %Y, %H:%M')}. {round(r['seconds'])} seconds.</p></div></section>

@@ -7,6 +7,8 @@ AppPublisherURL=https://github.com/pranavshantagiri/crashtest
 DefaultDirName={autopf}\CrashTest
 DisableProgramGroupPage=yes
 DisableDirPage=yes
+DisableReadyPage=yes
+DisableFinishedPage=yes
 PrivilegesRequired=lowest
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
@@ -23,8 +25,6 @@ Source: "..\dist\CrashTest\*"; DestDir: "{app}"; Flags: recursesubdirs ignorever
 Type: filesandordirs; Name: "{app}\_internal"
 [Icons]
 Name: "{autoprograms}\CrashTest"; Filename: "{app}\CrashTest.exe"
-Name: "{autodesktop}\CrashTest"; Filename: "{app}\CrashTest.exe"; Tasks: desktop
-[Tasks]
-Name: desktop; Description: "Put CrashTest on the desktop"
+Name: "{autodesktop}\CrashTest"; Filename: "{app}\CrashTest.exe"
 [Run]
-Filename: "{app}\CrashTest.exe"; Description: "Open CrashTest"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\CrashTest.exe"; Flags: nowait skipifsilent

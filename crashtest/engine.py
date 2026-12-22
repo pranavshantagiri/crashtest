@@ -222,6 +222,7 @@ async def _visit(browsers: Browsers, d: Device, url: str, *, axe=False, scroll=T
                     try:
                         await page.evaluate(js("vendor/axe.min.js") + "\n;0")
                         out["axe"] = await asyncio.wait_for(page.evaluate(js("axe.js"), axe if isinstance(axe, list) else None), 40)
+                        out["axe_passed"] = await page.evaluate("window.__ctPassed || 0")
                     except (Error, asyncio.TimeoutError) as err:
                         log.info("Accessibility check skipped on %s: %s", url, str(err)[:120])
                 if after and out["state"] == "ok":

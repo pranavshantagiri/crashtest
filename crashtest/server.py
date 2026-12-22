@@ -48,6 +48,11 @@ def handler(app: App, port: int):
     hosts = {f"localhost:{port}", f"127.0.0.1:{port}"}
 
     class Handler(BaseHTTPRequestHandler):
+        # Connections stay open between requests. Closing each one straight after the answer made antivirus
+        # programs that scan web traffic lose the end of a page now and then, which then never finished loading.
+        protocol_version = "HTTP/1.1"
+        timeout = 60
+
         def log_message(self, *a):
             pass
 
@@ -108,9 +113,11 @@ def handler(app: App, port: int):
         def do_POST(self):
             # Read it even when refusing: hanging up on unread data resets the connection on Windows
             try:
-                body = self.rfile.read(max(0, min(int(self.headers.get("Content-Length") or 0), 65536)))
+                size = int(self.headers.get("Content-Length") or 0)
+                body = self.rfile.read(max(0, min(size, 65536)))
+                self.close_connection = self.close_connection or not 0 <= size <= 65536  # the rest was not read
             except ValueError:
-                body = b""
+                body, self.close_connection = b"", True
             if not self.allowed() or "application/json" not in (self.headers.get("Content-Type") or ""):
                 return self.send(403, {"error": "Forbidden"})
             try:
