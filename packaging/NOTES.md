@@ -10,4 +10,4 @@ Open it, then press **Try the broken demo shop**. Python isn't needed. You need 
 - **Windows:** choose **More info**, then **Run anyway**.
 - **Mac:** move CrashTest to Applications and open it once. Then go to **System Settings, Privacy & Security** and choose **Open Anyway**.
 
-Only do this for a file from this page. You can compare it with `SHA256SUMS.txt`, and see [how it was built](https://github.com/pranavshantagiri/crashtest/actions/workflows/release.yml) from the public code.
+Only do this for a file from this page. You can compare it with its `.sha256` file, and see [how it was built](https://github.com/pranavshantagiri/crashtest/actions/workflows/release.yml) from the public code.

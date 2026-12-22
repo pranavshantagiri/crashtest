@@ -1,0 +1,18 @@
+name: Publish one download
+on:
+  workflow_call:
+    inputs: { artifact: { type: string, required: true } }
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    permissions: { contents: write }
+    env: { GH_TOKEN: "${{ github.token }}", GH_REPO: "${{ github.repository }}" }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: "${{ inputs.artifact }}", path: files }
+      - run: |
+          gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 || gh release create "$GITHUB_REF_NAME" --title "CrashTest ${GITHUB_REF_NAME#v}" --notes-file packaging/NOTES.md
+          cd files
+          for f in *; do sha256sum "$f" > "$f.sha256"; done
+          gh release upload "$GITHUB_REF_NAME" * --clobber
